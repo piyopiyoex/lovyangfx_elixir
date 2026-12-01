@@ -16,11 +16,15 @@ defmodule LovyanGFX do
     * `:height` - framebuffer height. Defaults to `480`.
     * `:framebuffer` - framebuffer device path. Defaults to `/dev/fb0`.
     * `:framebuffer_mode` - presentation mode. `:direct` keeps the existing
-      `Panel_fb` behavior; `:buffered_rgb565` renders to a full-frame RGB565
+      `Panel_fb` behavior. `:buffered_rgb565` renders to a full-frame RGB565
       sprite and copies it to the Linux framebuffer. Defaults to `:direct`.
     * `:swap_bytes` - byte-swap each RGB565 pixel while presenting a buffered
       frame. Defaults to `false`. This is intended for framebuffer devices whose
       byte order differs from LovyanGFX's sprite buffer.
+    * `:output_rotation` - rotate the completed frame during framebuffer output.
+      Defaults to `0`. Use `180` with `:buffered_rgb565` to rotate the output
+      180 degrees. Drawing coordinates, dimensions, and `rotation/0` are
+      controlled by the drawing target and `{:set_rotation, index}`.
   """
   def start(opts \\ []) do
     with {:ok, normalized_opts} <- LovyanGFX.Options.normalize_display(opts) do
@@ -57,7 +61,7 @@ defmodule LovyanGFX do
   @doc "Return the current display height after initialization."
   def height, do: LovyanGFX.Backend.impl().height()
 
-  @doc "Return the current display rotation after initialization."
+  @doc "Return the LovyanGFX drawing rotation index for the screen target."
   def rotation, do: LovyanGFX.Backend.impl().rotation()
 
   @doc "Seconds since kernel boot at which the MovingIcons demo started."

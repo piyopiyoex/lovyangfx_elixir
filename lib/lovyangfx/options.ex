@@ -16,29 +16,23 @@ defmodule LovyanGFX.Options do
       framebuffer = Keyword.get(opts, :framebuffer, @default_framebuffer)
       framebuffer_mode = Keyword.get(opts, :framebuffer_mode, :direct)
       swap_bytes = Keyword.get(opts, :swap_bytes, false)
+      output_rotation = Keyword.get(opts, :output_rotation, 0)
 
       with :ok <- validate_positive_integer(:width, width),
            :ok <- validate_positive_integer(:height, height),
            :ok <- validate_framebuffer(framebuffer),
            :ok <- validate_framebuffer_mode(framebuffer_mode),
-           :ok <- validate_boolean(:swap_bytes, swap_bytes) do
+           :ok <- validate_boolean(:swap_bytes, swap_bytes),
+           :ok <- validate_output_rotation(output_rotation, framebuffer_mode) do
         normalized = [width: width, height: height, framebuffer: framebuffer]
 
-        normalized =
-          if Keyword.has_key?(opts, :framebuffer_mode) do
-            normalized ++ [framebuffer_mode: framebuffer_mode]
-          else
-            normalized
-          end
+        presentation = [
+          framebuffer_mode: framebuffer_mode,
+          swap_bytes: swap_bytes,
+          output_rotation: output_rotation
+        ]
 
-        normalized =
-          if Keyword.has_key?(opts, :swap_bytes) do
-            normalized ++ [swap_bytes: swap_bytes]
-          else
-            normalized
-          end
-
-        {:ok, normalized}
+        {:ok, normalized ++ Keyword.take(presentation, Keyword.keys(opts))}
       end
     else
       {:error, :invalid_options}
@@ -58,4 +52,10 @@ defmodule LovyanGFX.Options do
 
   defp validate_boolean(_name, value) when is_boolean(value), do: :ok
   defp validate_boolean(name, value), do: {:error, {:invalid_option, name, value}}
+
+  defp validate_output_rotation(0, _mode), do: :ok
+  defp validate_output_rotation(180, :buffered_rgb565), do: :ok
+
+  defp validate_output_rotation(value, _mode),
+    do: {:error, {:invalid_option, :output_rotation, value}}
 end

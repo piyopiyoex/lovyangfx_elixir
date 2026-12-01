@@ -64,7 +64,7 @@ LovyanGFX.render([
 
 ### buffered RGB565 framebuffer
 
-通常は既存の `Panel_fb` による直接描画を使います。framebuffer の stride や RGB565 の byte order の都合で full-frame buffer が必要な環境では、buffered mode を opt-in できます。
+既定の `:direct` モードでは `Panel_fb` に直接描画します。framebuffer の stride、RGB565 のバイト順、ディスプレイの取付方向に合わせて転送したい場合は、`:buffered_rgb565` を選べます。
 
 ```elixir
 LovyanGFX.start(
@@ -72,13 +72,21 @@ LovyanGFX.start(
   height: 480,
   framebuffer: "/dev/fb0",
   framebuffer_mode: :buffered_rgb565,
-  swap_bytes: true
+  swap_bytes: true,
+  output_rotation: 180
 )
 ```
 
-この mode では command を framebuffer と同サイズの `LGFX_Sprite` に描画し、`render/1` の最後に Linux framebuffer の `line_length` を考慮して full frame を転送します。`swap_bytes: true` の場合は転送時に RGB565 の 2 byte を入れ替えます。
+LovyanGFX.render([
+  {:fill_screen, :black},
+  {:fill_rect, 0, 0, 32, 16, :red}
+])
 
-これらを指定しない既存の `start/1` は従来どおり `:direct` behavior のままです。display driver の読み込みや `/dev/fb0` の準備は引き続き consumer 側で行います。
+この例では、描画座標の左上に置いた赤い矩形がディスプレイ出力の右下に表示されます。`output_rotation` の既定値は `0` です。`180` は `:buffered_rgb565` で指定できます。Nerves アプリでは取付方向に応じて値を選び、`LovyanGFX.Nerves.Renderer` の起動オプションにも同じ設定を渡せます。
+
+描画コマンドは `LGFX_Sprite` に描画します。`render/1` の最後に `line_length`、`xoffset`、`yoffset` を使ってフレームを転送し、その際に出力回転と `swap_bytes: true` によるピクセル内のバイト反転を同時に適用できます。回転用の追加バッファは不要です。
+
+`{:set_rotation, index}` の `index` は LovyanGFX の描画回転番号（`0..7`）です。以降の描画座標に作用し、画面に対して指定すると `rotation/0` と、回転番号によっては `width/0`・`height/0` にも反映されます。`output_rotation` は完成したフレームの転送にだけ作用します。たとえば `{:set_rotation, 2}` を送っても、それまでに描いたピクセルは元の位置に残ります。
 
 ## 画像コマンド
 
@@ -275,7 +283,7 @@ LovyanGFX.Examples.MovingIcons.set_touch("Touch ON")
 mix test
 ```
 
-native smoke test:
+native smoke test と buffered RGB565 の出力テスト。Linux ホスト上で、framebuffer を一時ファイルに置き換えて回転・バイト順・stride・offset を確認します。
 
 ```sh
 mix test --include native
