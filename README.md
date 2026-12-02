@@ -28,7 +28,7 @@ Hex 公開後は、[`lovyangfx_elixir`](https://hex.pm/packages/lovyangfx_elixir
 ```elixir
 defp deps do
   [
-    {:lovyangfx_elixir, "~> 0.2.0"}
+    {:lovyangfx_elixir, "~> 0.1.0"}
   ]
 end
 ```
