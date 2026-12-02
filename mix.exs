@@ -2,7 +2,8 @@ defmodule LovyanGFX.MixProject do
   use Mix.Project
 
   @app :lovyangfx_elixir
-  @version "0.2.0"
+  @version "0.1.0"
+  @source_url "https://github.com/piyopiyoex/lovyangfx_elixir"
 
   def project do
     [
@@ -15,7 +16,10 @@ defmodule LovyanGFX.MixProject do
       make_clean: ["clean"],
       deps: deps(),
       package: package(),
-      description: description()
+      description: description(),
+      homepage_url: @source_url,
+      source_url: @source_url,
+      docs: docs()
     ]
   end
 
@@ -34,6 +38,7 @@ defmodule LovyanGFX.MixProject do
   defp deps do
     [
       {:elixir_make, "~> 0.8", runtime: false},
+      {:ex_doc, "~> 0.40", only: [:dev, :docs], runtime: false},
       {:mox, "~> 1.1", only: :test}
     ]
   end
@@ -47,17 +52,27 @@ defmodule LovyanGFX.MixProject do
       files: [
         "lib",
         "config",
-        "c_src",
+        "c_src/icons.cpp",
+        "c_src/lovyangfx_nif.cpp",
         "priv/.gitkeep",
         "Makefile",
         "LICENSE",
         "README.md",
+        "CHANGELOG.md",
         "mix.exs",
         ".formatter.exs",
         "scripts/update_lovyangfx"
       ],
       licenses: ["MIT"],
-      links: %{}
+      links: %{"GitHub" => @source_url}
+    ]
+  end
+
+  defp docs do
+    [
+      main: "readme",
+      source_ref: "v#{@version}",
+      extras: ["README.md", "CHANGELOG.md"]
     ]
   end
 end
