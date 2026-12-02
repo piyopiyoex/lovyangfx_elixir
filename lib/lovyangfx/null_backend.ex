@@ -2,7 +2,7 @@ defmodule LovyanGFX.NullBackend do
   @moduledoc """
   Non-rendering backend for local development and IEx exploration.
 
-  This backend implements the same contract as `LovyanGFX.NativeBackend`, but it
+  This backend implements the same rendering interface as the native backend, but it
   does not load the NIF or touch a framebuffer. It records the latest calls so
   developers can inspect the command flow from local IEx.
   """

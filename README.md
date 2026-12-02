@@ -23,17 +23,18 @@ Nerves を主な利用対象にしていますが、パッケージ自体は Ner
 
 ## インストール
 
-現時点では Hex 公開を前提にしておらず、Git リポジトリ参照で使う想定です。
-
-Git リポジトリを直接参照する場合の例:
+Hex 公開後は、[`lovyangfx_elixir`](https://hex.pm/packages/lovyangfx_elixir) を `mix.exs` の依存関係に追加できます。
 
 ```elixir
 defp deps do
   [
-    {:lovyangfx_elixir, github: "piyopiyoex/lovyangfx_elixir", branch: "main"}
+    {:lovyangfx_elixir, "~> 0.2.0"}
   ]
 end
 ```
+
+初回のネイティブビルドには Make、C++17 対応のコンパイラー、Git、および GitHub への接続が必要です。
+Elixir API のドキュメントも [HexDocs](https://hexdocs.pm/lovyangfx_elixir/) で公開します。
 
 ## LovyanGFX 本体の扱い
 
@@ -75,12 +76,12 @@ LovyanGFX.start(
   swap_bytes: true,
   output_rotation: 180
 )
-```
 
 LovyanGFX.render([
   {:fill_screen, :black},
   {:fill_rect, 0, 0, 32, 16, :red}
 ])
+```
 
 この例では、描画座標の左上に置いた赤い矩形がディスプレイ出力の右下に表示されます。`output_rotation` の既定値は `0` です。`180` は `:buffered_rgb565` で指定できます。Nerves アプリでは取付方向に応じて値を選び、`LovyanGFX.Nerves.Renderer` の起動オプションにも同じ設定を渡せます。
 
@@ -305,4 +306,4 @@ mix test --include target
 
 ## 設計判断
 
-長期的な設計判断は [`docs/adr`](docs/adr/README.md) に記録しています。
+長期的な設計判断は [`docs/adr`](https://github.com/piyopiyoex/lovyangfx_elixir/tree/main/docs/adr) に記録しています。

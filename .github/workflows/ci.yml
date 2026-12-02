@@ -60,3 +60,12 @@ jobs:
 
       - name: Run tests
         run: mix test --include native
+
+      - name: Build documentation and audit the Hex package
+        env:
+          MIX_ENV: docs
+          LOVYANGFX_ELIXIR_SKIP_NATIVE: "1"
+        run: |
+          mix deps.get --check-locked
+          mix docs --warnings-as-errors
+          mix hex.build --unpack --output "$RUNNER_TEMP/lovyangfx_hex_audit"
