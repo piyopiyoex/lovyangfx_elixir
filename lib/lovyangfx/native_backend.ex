@@ -11,7 +11,8 @@ defmodule LovyanGFX.NativeBackend do
         opts[:height],
         opts[:framebuffer],
         Keyword.get(opts, :framebuffer_mode, :direct),
-        Keyword.get(opts, :swap_bytes, false)
+        Keyword.get(opts, :swap_bytes, false),
+        Keyword.get(opts, :output_rotation, 0)
       )
     else
       LovyanGFX.Native.start(opts[:width], opts[:height], opts[:framebuffer])
@@ -38,7 +39,8 @@ defmodule LovyanGFX.NativeBackend do
         opts[:height],
         opts[:framebuffer],
         Keyword.get(opts, :framebuffer_mode, :direct),
-        Keyword.get(opts, :swap_bytes, false)
+        Keyword.get(opts, :swap_bytes, false),
+        Keyword.get(opts, :output_rotation, 0)
       )
     else
       LovyanGFX.Native.moving_icons_start(opts[:width], opts[:height], opts[:framebuffer])
@@ -58,6 +60,7 @@ defmodule LovyanGFX.NativeBackend do
   def moving_icons_stop, do: LovyanGFX.Native.moving_icons_stop()
 
   defp extended_display_options?(opts) do
-    Keyword.has_key?(opts, :framebuffer_mode) or Keyword.has_key?(opts, :swap_bytes)
+    Keyword.has_key?(opts, :framebuffer_mode) or Keyword.has_key?(opts, :swap_bytes) or
+      Keyword.has_key?(opts, :output_rotation)
   end
 end

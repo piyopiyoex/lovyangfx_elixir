@@ -57,6 +57,7 @@ static int g_screen_y = 480;
 static std::string g_device_name = "/dev/fb0";
 static FramebufferMode g_framebuffer_mode = FramebufferMode::Direct;
 static bool g_swap_bytes = false;
+static unsigned int g_output_rotation = 0;
 
 static std::unique_ptr<LGFX> g_lcd;
 static std::unique_ptr<LGFX_Sprite> g_frame_canvas;
@@ -214,6 +215,32 @@ static bool ensure_display_init() {
   return true;
 }
 
+template <bool Rotate180, bool SwapBytes>
+static void copy_rgb565_frame(const uint16_t* src) {
+  // Use physical sprite dimensions, which do not change with setRotation().
+  const size_t width = g_screen_x;
+  const size_t height = g_screen_y;
+  uint8_t* framebuffer_origin = g_fb_mem + static_cast<size_t>(g_fb_yoffset) * g_fb_stride_bytes +
+                                static_cast<size_t>(g_fb_xoffset) * sizeof(uint16_t);
+  for (size_t y = 0; y < height; ++y) {
+    uint8_t* row = framebuffer_origin + y * g_fb_stride_bytes;
+    const uint16_t* src_row = src + (Rotate180 ? height - 1 - y : y) * width;
+
+    if constexpr (!Rotate180 && !SwapBytes) {
+      memcpy(row, src_row, width * sizeof(uint16_t));
+    } else {
+      for (size_t x = 0; x < width; ++x) {
+        uint16_t pixel = src_row[Rotate180 ? width - 1 - x : x];
+        if constexpr (SwapBytes) {
+          pixel = static_cast<uint16_t>((pixel >> 8) | (pixel << 8));
+        }
+        // The framebuffer stride can put the destination at an unaligned address.
+        memcpy(row + x * sizeof(pixel), &pixel, sizeof(pixel));
+      }
+    }
+  }
+}
+
 static bool present_frame() {
   if (g_framebuffer_mode == FramebufferMode::Direct) {
     if (!g_lcd) return false;
@@ -226,24 +253,15 @@ static bool present_frame() {
   const uint16_t* src = static_cast<const uint16_t*>(g_frame_canvas->getBuffer());
   if (src == nullptr) return false;
 
-  for (int y = 0; y < g_screen_y; ++y) {
-    uint8_t* row = g_fb_mem +
-                   (static_cast<size_t>(g_fb_yoffset) + static_cast<size_t>(y)) * g_fb_stride_bytes +
-                   static_cast<size_t>(g_fb_xoffset) * sizeof(uint16_t);
-    const uint16_t* src_row = src + static_cast<size_t>(y) * static_cast<size_t>(g_screen_x);
-
-    if (!g_swap_bytes) {
-      memcpy(row, src_row, static_cast<size_t>(g_screen_x) * sizeof(uint16_t));
-      continue;
-    }
-
-    uint16_t* dst = reinterpret_cast<uint16_t*>(row);
-    for (int x = 0; x < g_screen_x; ++x) {
-      const uint16_t value = src_row[x];
-      dst[x] = static_cast<uint16_t>((value >> 8) | (value << 8));
-    }
+  if (g_output_rotation == 180 && g_swap_bytes) {
+    copy_rgb565_frame<true, true>(src);
+  } else if (g_output_rotation == 180) {
+    copy_rgb565_frame<true, false>(src);
+  } else if (g_swap_bytes) {
+    copy_rgb565_frame<false, true>(src);
+  } else {
+    copy_rgb565_frame<false, false>(src);
   }
-
   return true;
 }
 
@@ -268,13 +286,14 @@ static int screen_color_depth() {
 }
 
 static void set_display_target(unsigned int width, unsigned int height, ErlNifBinary framebuffer,
-                               FramebufferMode framebuffer_mode = FramebufferMode::Direct,
-                               bool swap_bytes = false) {
+                               FramebufferMode framebuffer_mode, bool swap_bytes,
+                               unsigned int output_rotation) {
   g_screen_x = static_cast<int>(width);
   g_screen_y = static_cast<int>(height);
   g_device_name.assign(reinterpret_cast<const char*>(framebuffer.data), framebuffer.size);
   g_framebuffer_mode = framebuffer_mode;
   g_swap_bytes = swap_bytes;
+  g_output_rotation = output_rotation;
 }
 
 static ERL_NIF_TERM atom(ErlNifEnv* env, const char* name) {
@@ -1159,8 +1178,9 @@ static bool parse_bool(ErlNifEnv* env, ERL_NIF_TERM term, bool* value) {
 
 static bool parse_display_args(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[],
                                unsigned int* width, unsigned int* height, ErlNifBinary* framebuffer,
-                               FramebufferMode* framebuffer_mode, bool* swap_bytes) {
-  if (argc != 3 && argc != 5) return false;
+                               FramebufferMode* framebuffer_mode, bool* swap_bytes,
+                               unsigned int* output_rotation) {
+  if (argc != 3 && argc != 5 && argc != 6) return false;
   if (!get_uint_arg(env, argv[0], width) ||
       !get_uint_arg(env, argv[1], height) ||
       !enif_inspect_binary(env, argv[2], framebuffer)) {
@@ -1169,15 +1189,19 @@ static bool parse_display_args(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv
 
   *framebuffer_mode = FramebufferMode::Direct;
   *swap_bytes = false;
+  *output_rotation = 0;
 
-  if (argc == 5) {
+  if (argc >= 5) {
     if (!parse_framebuffer_mode(env, argv[3], framebuffer_mode) ||
         !parse_bool(env, argv[4], swap_bytes)) {
       return false;
     }
   }
 
-  return true;
+  if (argc == 6 && !get_uint_arg(env, argv[5], output_rotation)) return false;
+
+  return *output_rotation == 0 ||
+         (*output_rotation == 180 && *framebuffer_mode == FramebufferMode::BufferedRgb565);
 }
 
 static ERL_NIF_TERM start_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[]) {
@@ -1186,16 +1210,17 @@ static ERL_NIF_TERM start_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[
   ErlNifBinary framebuffer;
   FramebufferMode framebuffer_mode;
   bool swap_bytes;
+  unsigned int output_rotation;
 
   if (!parse_display_args(env, argc, argv, &width, &height, &framebuffer,
-                          &framebuffer_mode, &swap_bytes)) {
+                          &framebuffer_mode, &swap_bytes, &output_rotation)) {
     return enif_make_badarg(env);
   }
 
   std::lock_guard<std::mutex> lk(g_lcd_mtx);
   if (g_display_inited.load()) return atom(env, "already_started");
 
-  set_display_target(width, height, framebuffer, framebuffer_mode, swap_bytes);
+  set_display_target(width, height, framebuffer, framebuffer_mode, swap_bytes, output_rotation);
   if (!ensure_display_init()) return error(env, "framebuffer_init_failed");
   return ok(env);
 }
@@ -1261,9 +1286,10 @@ static ERL_NIF_TERM moving_icons_start_nif(ErlNifEnv* env, int argc, const ERL_N
   ErlNifBinary framebuffer;
   FramebufferMode framebuffer_mode;
   bool swap_bytes;
+  unsigned int output_rotation;
 
   if (!parse_display_args(env, argc, argv, &width, &height, &framebuffer,
-                          &framebuffer_mode, &swap_bytes)) {
+                          &framebuffer_mode, &swap_bytes, &output_rotation)) {
     return enif_make_badarg(env);
   }
 
@@ -1279,7 +1305,7 @@ static ERL_NIF_TERM moving_icons_start_nif(ErlNifEnv* env, int argc, const ERL_N
   {
     std::lock_guard<std::mutex> display_lk(g_lcd_mtx);
     if (!g_display_inited.load()) {
-      set_display_target(width, height, framebuffer, framebuffer_mode, swap_bytes);
+      set_display_target(width, height, framebuffer, framebuffer_mode, swap_bytes, output_rotation);
       if (!ensure_display_init()) return error(env, "framebuffer_init_failed");
     }
     g_moving_icons_running.store(true);
@@ -1331,12 +1357,14 @@ static void unload(ErlNifEnv*, void*) {
 static ErlNifFunc nif_funcs[] = {
   {"start", 3, start_nif},
   {"start", 5, start_nif},
+  {"start", 6, start_nif},
   {"render", 1, render_nif, ERL_NIF_DIRTY_JOB_CPU_BOUND},
   {"width", 0, width_nif},
   {"height", 0, height_nif},
   {"rotation", 0, rotation_nif},
   {"moving_icons_start", 3, moving_icons_start_nif},
   {"moving_icons_start", 5, moving_icons_start_nif},
+  {"moving_icons_start", 6, moving_icons_start_nif},
   {"moving_icons_timings", 0, timings_nif},
   {"moving_icons_set_status", 1, set_status_nif},
   {"moving_icons_set_touch", 1, set_touch_nif},

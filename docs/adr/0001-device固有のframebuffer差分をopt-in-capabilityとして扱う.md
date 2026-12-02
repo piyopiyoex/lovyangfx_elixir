@@ -41,6 +41,7 @@ SHARP Brain を含む device 固有の framebuffer 差分は、drawing command A
 - offscreen full-frame rendering、stride-aware copy、RGB565 byte swap などが必要な環境だけ、新しい display option で opt-in する。
 - Brain 固有 command は追加せず、既存 command interpreter は display presentation method から独立させる。
 - buffered mode では一連の command を offscreen target に描画し、frame 完成後に framebuffer へ present する。
+- 取付方向に合わせた 180° 回転は `output_rotation` で指定し、framebuffer への転送時に適用する。`set_rotation` は LovyanGFX の描画座標系を設定する。
 - framebuffer path、画面サイズ、byte swap の有無などは configuration として渡し、Brain という board 名を drawing API に埋め込まない。
 - device driver の読み込み、`/dev/fb0` の出現待ち、framebuffer console の切り離し、input、power 管理などの board bring-up は consumer 側の責務とする。
 

@@ -44,6 +44,31 @@ defmodule LovyanGFX.OptionsTest do
              LovyanGFX.Options.normalize_display(swap_bytes: 1)
   end
 
+  test "normalize_display/1 accepts 0 degrees and limits 180 degrees to buffered RGB565" do
+    assert {:ok, opts} = LovyanGFX.Options.normalize_display(output_rotation: 0)
+    assert opts[:output_rotation] == 0
+
+    assert {:ok, opts} =
+             LovyanGFX.Options.normalize_display(
+               framebuffer_mode: :buffered_rgb565,
+               swap_bytes: true,
+               output_rotation: 180
+             )
+
+    assert opts[:output_rotation] == 180
+
+    assert {:error, {:invalid_option, :output_rotation, 180}} =
+             LovyanGFX.Options.normalize_display(output_rotation: 180)
+
+    for invalid <- [90, 180.0, "180", nil] do
+      assert {:error, {:invalid_option, :output_rotation, ^invalid}} =
+               LovyanGFX.Options.normalize_display(
+                 framebuffer_mode: :buffered_rgb565,
+                 output_rotation: invalid
+               )
+    end
+  end
+
   test "normalize_display/1 rejects non-keyword input" do
     assert {:error, :invalid_options} = LovyanGFX.Options.normalize_display(%{width: 800})
     assert {:error, :invalid_options} = LovyanGFX.Options.normalize_display([800, 480])

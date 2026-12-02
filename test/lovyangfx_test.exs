@@ -47,7 +47,8 @@ defmodule LovyanGFXTest do
                height: 480,
                framebuffer: "/dev/fb0",
                framebuffer_mode: :buffered_rgb565,
-               swap_bytes: true
+               swap_bytes: true,
+               output_rotation: 180
              ]
 
       :ok
@@ -59,7 +60,8 @@ defmodule LovyanGFXTest do
                height: 480,
                framebuffer: "/dev/fb0",
                framebuffer_mode: :buffered_rgb565,
-               swap_bytes: true
+               swap_bytes: true,
+               output_rotation: 180
              )
   end
 
@@ -107,7 +109,8 @@ defmodule LovyanGFXTest do
                height: 480,
                framebuffer: "/dev/fb0",
                framebuffer_mode: :buffered_rgb565,
-               swap_bytes: true
+               swap_bytes: true,
+               output_rotation: 180
              ]
 
       :ok
@@ -119,7 +122,8 @@ defmodule LovyanGFXTest do
                height: 480,
                framebuffer: "/dev/fb0",
                framebuffer_mode: :buffered_rgb565,
-               swap_bytes: true
+               swap_bytes: true,
+               output_rotation: 180
              )
   end
 
