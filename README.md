@@ -41,7 +41,7 @@ Elixir API のドキュメントも [HexDocs](https://hexdocs.pm/lovyangfx_elixi
 LovyanGFX のソースは `c_src/vendor/lovyangfx` に取得して利用します。
 
 - upstream のソースツリーはこのリポジトリに commit しません
-- ディレクトリがなければビルド時に `1.2.29` を取得します
+- ディレクトリがなければビルド時に `1.3.1` を取得します。既存のソースを更新する場合は `scripts/update_lovyangfx 1.3.1` を実行してください
 - 意図的に更新したい場合は `scripts/update_lovyangfx` を使います
 
 ## 基本的な使い方
@@ -245,6 +245,8 @@ LovyanGFX.rotation()
 
 ## Nerves での利用
 
+Raspberry Pi 3 と DSI ディスプレイで試すには、[Nerves サンプル](examples/nerves_rpi3/README.md)を参照してください。
+
 通常の描画 API を使う場合:
 
 ```elixir
@@ -307,3 +309,4 @@ mix test --include target
 ## 設計判断
 
 長期的な設計判断は [`docs/adr`](https://github.com/piyopiyoex/lovyangfx_elixir/tree/main/docs/adr) に記録しています。
+実装や検証の経緯は [`docs/worklog`](docs/worklog/README.md) に記録しています。

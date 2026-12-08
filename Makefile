@@ -8,7 +8,7 @@ NIF_SO    = $(PRIV_DIR)/lovyangfx_nif.so
 TOOLCHAIN_INFO = $(PRIV_DIR)/.lovyangfx_nif.toolchain
 
 LGFX_REPO = https://github.com/lovyan03/LovyanGFX.git
-LGFX_VERSION = 1.2.29
+LGFX_VERSION = 1.3.1
 LGFX_DIR  = c_src/vendor/lovyangfx
 LGFX_SRC  = $(LGFX_DIR)/src
 
@@ -22,7 +22,6 @@ TOOLCHAIN_ID = $(shell $(CXX) -dumpmachine 2>/dev/null || printf '%s' '$(CXX)')
 LGFX_SOURCES = \
 	$(wildcard $(LGFX_SRC)/lgfx/v1/*.cpp) \
 	$(wildcard $(LGFX_SRC)/lgfx/v1/misc/*.cpp) \
-	$(LGFX_SRC)/lgfx/v1/panel/Panel_Device.cpp \
 	$(wildcard $(LGFX_SRC)/lgfx/v1/platforms/framebuffer/*.cpp) \
 	$(wildcard $(LGFX_SRC)/lgfx/Fonts/efont/*.c) \
 	$(wildcard $(LGFX_SRC)/lgfx/Fonts/IPA/*.c) \
@@ -44,7 +43,7 @@ LDFLAGS  += -Wl,--gc-sections -s
 endif
 LDLIBS   += -lpthread
 
-.PHONY: all clean FORCE
+.PHONY: all clean FORCE check-lgfx-version
 
 ifeq ($(LOVYANGFX_ELIXIR_SKIP_NATIVE),1)
 all:
@@ -67,7 +66,11 @@ $(TOOLCHAIN_INFO): FORCE
 		printf '%s\n' "$$current" > "$@"; \
 	fi
 
-$(NIF_SO): $(LGFX_DIR) $(NIF_SOURCES) c_src/icons.cpp $(TOOLCHAIN_INFO)
+check-lgfx-version: $(LGFX_DIR)
+	@grep -qx 'version=$(LGFX_VERSION)' $(LGFX_DIR)/library.properties || \
+		{ echo 'LovyanGFX version mismatch; run scripts/update_lovyangfx $(LGFX_VERSION)' >&2; exit 1; }
+
+$(NIF_SO): $(LGFX_DIR) $(NIF_SOURCES) c_src/icons.cpp Makefile $(TOOLCHAIN_INFO) | check-lgfx-version
 	@mkdir -p $(PRIV_DIR)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(NIF_SOURCES) $(LGFX_SOURCES) \
 		$(LDFLAGS) $(LDLIBS) -o $(NIF_SO)

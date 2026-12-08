@@ -1,0 +1,6 @@
+-setcookie <%= @release.options[:cookie] %>
++Bc
+-noshell
+-user elixir
+-run elixir start_cli
+-extra --no-halt
