@@ -3,7 +3,12 @@ defmodule SampleApp.Application do
 
   @impl true
   def start(_type, _args) do
-    child = Supervisor.child_spec({Task, &SampleApp.draw/0}, restart: :temporary)
-    Supervisor.start_link([child], strategy: :one_for_one)
+    children =
+      case Application.get_env(:sample_app, :touch, false) do
+        false -> [SampleApp]
+        opts when is_list(opts) -> [SampleApp, {SampleApp.Touch, opts}]
+      end
+
+    Supervisor.start_link(children, strategy: :one_for_one, name: SampleApp.Supervisor)
   end
 end

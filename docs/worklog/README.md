@@ -6,3 +6,7 @@
 | --- | --- |
 | 2026-12-08 | [LovyanGFX 1.3.1 への更新](20261208-lovyangfx-1-3-1.md) |
 | 2026-12-08 | [Raspberry Pi 3 向け Nerves サンプル](20261208-nerves-rpi3-example.md) |
+| 2026-12-09 | [Nerves サンプルの Quickstart 化](20261209-nerves-quickstart-polish.md) |
+| 2026-12-10 | [MovingIcons の framebuffer 色化け](20261210-movingicons-framebuffer.md) |
+| 2026-12-10 | [旧 Nerves デモとの整合性と描画回帰検証](20261210-quickstart-demo-parity.md) |
+| 2026-12-10 | [Quickstart の二画面構成とタッチ操作](20261210-quickstart-touch-navigation.md) |

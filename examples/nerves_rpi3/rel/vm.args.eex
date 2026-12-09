@@ -1,5 +1,15 @@
 -setcookie <%= @release.options[:cookie] %>
 +Bc
+
+## Required by Nerves.Runtime.StartupGuard; keep time for remote diagnostics.
+-env HEART_INIT_TIMEOUT 600
+-heart -env HEART_BEAT_TIMEOUT 30
+
+## Reduce scheduler busy waiting on embedded Linux.
++sbwt none
++sbwtdcpu none
++sbwtdio none
+
 -noshell
 -user elixir
 -run elixir start_cli

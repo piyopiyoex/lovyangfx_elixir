@@ -5,6 +5,7 @@
 // kept as a native smoke-test/demo path, not as the main rendering abstraction.
 
 #include <stdio.h>
+#include <algorithm>
 #include <LovyanGFX.hpp>
 #include <lgfx/v1/platforms/framebuffer/Panel_fb.hpp>
 
@@ -29,8 +30,64 @@
 #include <sys/mman.h>
 #include <linux/fb.h>
 
+class SpriteFramebufferPanel : public lgfx::Panel_fb {
+ public:
+  bool can_blit_rgb565() const {
+    const size_t end_x = static_cast<size_t>(_var_info.xoffset) + _width;
+    const size_t end_y = static_cast<size_t>(_var_info.yoffset) + _height;
+    return _fbp && _fbp != MAP_FAILED && _internal_rotation == 0 &&
+           _var_info.bits_per_pixel == 32 &&
+           _fix_info.type == FB_TYPE_PACKED_PIXELS &&
+           _fix_info.visual == FB_VISUAL_TRUECOLOR &&
+           !_var_info.nonstd && !_var_info.grayscale &&
+           _var_info.blue.offset == 0 && _var_info.blue.length == 8 &&
+           _var_info.green.offset == 8 && _var_info.green.length == 8 &&
+           _var_info.red.offset == 16 && _var_info.red.length == 8 &&
+           !_var_info.blue.msb_right && !_var_info.green.msb_right &&
+           !_var_info.red.msb_right &&
+           (_var_info.transp.length == 0 ||
+            (_var_info.transp.offset == 24 && _var_info.transp.length == 8 &&
+             !_var_info.transp.msb_right)) &&
+           _width <= _var_info.xres && _height <= _var_info.yres &&
+           end_x <= _var_info.xres_virtual && end_y <= _var_info.yres_virtual &&
+           _fix_info.line_length > 0 && end_x * 4 <= _fix_info.line_length &&
+           end_y <= static_cast<size_t>(_screensize) / _fix_info.line_length;
+  }
+
+  // Only opaque, unrotated RGB565 sprites use this path. Clip in signed
+  // arithmetic before calculating addresses (including negative destinations).
+  bool blit_rgb565(LGFX_Sprite& sprite, int32_t x, int32_t y) {
+    if (!can_blit_rgb565() || sprite.getRotation() != 0 ||
+        sprite.getColorDepth() != lgfx::color_depth_t::rgb565_2Byte ||
+        !sprite.getBuffer()) return false;
+
+    const int64_t sw = sprite.width(), sh = sprite.height();
+    const int64_t left = std::max<int64_t>(0, x);
+    const int64_t top = std::max<int64_t>(0, y);
+    const int64_t right = std::min<int64_t>(_width, int64_t{x} + sw);
+    const int64_t bottom = std::min<int64_t>(_height, int64_t{y} + sh);
+    if (left >= right || top >= bottom) return true;
+
+    // A 16-bit LGFX sprite stores swap565_t pixels without row padding.
+    const auto* pixels = static_cast<const lgfx::swap565_t*>(sprite.getBuffer());
+    for (int64_t row = top; row < bottom; ++row) {
+      const auto* source = pixels + (row - y) * sw + (left - x);
+      auto* dest = reinterpret_cast<uint8_t*>(_fbp) +
+                   (static_cast<size_t>(_var_info.yoffset) + row) * _fix_info.line_length +
+                   (static_cast<size_t>(_var_info.xoffset) + left) * 4;
+      for (int64_t col = left; col < right; ++col, ++source, dest += 4) {
+        dest[0] = source->B8();
+        dest[1] = source->G8();
+        dest[2] = source->R8();
+        dest[3] = 255;
+      }
+    }
+    return true;
+  }
+};
+
 class LGFX : public lgfx::LGFX_Device {
-  lgfx::Panel_fb panel_;
+  SpriteFramebufferPanel panel_;
 
  public:
   LGFX(int width = 320, int height = 240, const char* device_name = "/dev/fb0") {
@@ -43,6 +100,11 @@ class LGFX : public lgfx::LGFX_Device {
     panel_.setDeviceName(device_name);
     setPanel(&panel_);
     _board = lgfx::board_t::board_FrameBuffer;
+  }
+
+  bool can_blit_rgb565() const { return panel_.can_blit_rgb565(); }
+  bool blit_rgb565(LGFX_Sprite& sprite, int32_t x, int32_t y) {
+    return panel_.blit_rgb565(sprite, x, y);
   }
 };
 
@@ -521,7 +583,11 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
     if (sprite == nullptr) { *error_reason = "unknown_sprite"; return false; }
     LovyanGFX* target = screen_target();
     if (target == nullptr) { *error_reason = "display_not_initialized"; return false; }
-    sprite->pushSprite(target, x, y);
+    // Same pixel-format mismatch as MovingIcons on direct 32-bit fbdev.
+    if (g_framebuffer_mode != FramebufferMode::Direct ||
+        !g_lcd->blit_rgb565(*sprite, x, y)) {
+      sprite->pushSprite(target, x, y);
+    }
     return true;
   }
 
@@ -965,6 +1031,7 @@ static obj_info_t objects[obj_count];
 static LGFX_Sprite sprites[2];
 static LGFX_Sprite icons[3];
 static int_fast16_t sprite_height;
+static bool moving_icons_blit_rgb565;
 static std::atomic<bool> g_moving_icons_running{false};
 static std::thread g_moving_icons_thread;
 static std::mutex g_moving_icons_thread_mtx;
@@ -976,6 +1043,9 @@ static bool moving_icons_setup() {
   lcd_width = static_cast<uint32_t>(target->width());
   lcd_height = static_cast<uint32_t>(target->height());
   if (lcd_width == 0 || lcd_height == 0) return false;
+  moving_icons_blit_rgb565 = g_framebuffer_mode == FramebufferMode::Direct &&
+                            g_lcd->can_blit_rgb565();
+  const int band_depth = moving_icons_blit_rgb565 ? 16 : screen_color_depth();
 
   for (size_t i = 0; i < obj_count; ++i) {
     obj_info_t* a = &objects[i];
@@ -995,7 +1065,7 @@ static bool moving_icons_setup() {
     sprite_height = (lcd_height + div - 1) / div;
     bool fail = false;
     for (uint32_t i = 0; !fail && i < 2; ++i) {
-      sprites[i].setColorDepth(screen_color_depth());
+      sprites[i].setColorDepth(band_depth);
       sprites[i].setFont(&fonts::Font2);
       fail = !sprites[i].createSprite(lcd_width, sprite_height);
     }
@@ -1008,11 +1078,9 @@ static bool moving_icons_setup() {
   icons[1].createSprite(alertWidth, alertHeight);
   icons[2].createSprite(closeWidth, closeHeight);
 
-  const bool icon_swap_bytes =
-      g_framebuffer_mode == FramebufferMode::BufferedRgb565 && g_swap_bytes;
-  icons[0].setSwapBytes(icon_swap_bytes);
-  icons[1].setSwapBytes(icon_swap_bytes);
-  icons[2].setSwapBytes(icon_swap_bytes);
+  // The icon arrays contain native-endian RGB565 values. LovyanGFX uses
+  // setSwapBytes(true) to interpret uint16_t image input in that format.
+  for (auto& icon : icons) icon.setSwapBytes(true);
   icons[0].pushImage(0, 0, infoWidth, infoHeight, info);
   icons[1].pushImage(0, 0, alertWidth, alertHeight, alert);
   icons[2].pushImage(0, 0, closeWidth, closeHeight, closeX);
@@ -1093,7 +1161,9 @@ static bool moving_icons_loop() {
     draw_status(sprites[flip], y);
     draw_touch(sprites[flip], y);
 
-    sprites[flip].pushSprite(target, 0, y);
+    if (!moving_icons_blit_rgb565 || !g_lcd->blit_rgb565(sprites[flip], 0, y)) {
+      sprites[flip].pushSprite(target, 0, y);
+    }
   }
 
   if (!present_frame()) {

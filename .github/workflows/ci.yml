@@ -69,3 +69,37 @@ jobs:
           mix deps.get --check-locked
           mix docs --warnings-as-errors
           mix hex.build --unpack --output "$RUNNER_TEMP/lovyangfx_hex_audit"
+
+  nerves-example:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/nerves_rpi3
+    env:
+      MIX_TARGET: host
+      MIX_ENV: test
+      LOVYANGFX_ELIXIR_SKIP_NATIVE: "1"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Erlang/OTP and Elixir
+        uses: erlef/setup-beam@v1
+        with:
+          otp-version: "29"
+          elixir-version: "1.20"
+
+      - name: Install Nerves bootstrap archive
+        run: mix archive.install hex nerves_bootstrap "~> 1.11" --force
+
+      - name: Install dependencies
+        run: mix deps.get --check-locked
+
+      - name: Check formatting
+        run: mix format --check-formatted
+
+      - name: Compile with warnings as errors
+        run: mix compile --warnings-as-errors
+
+      - name: Run host-side example tests
+        run: mix test

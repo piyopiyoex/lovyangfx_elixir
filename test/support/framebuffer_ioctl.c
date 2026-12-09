@@ -12,6 +12,11 @@ static int is_test_framebuffer(int fd) {
          file.st_dev == device.st_dev && file.st_ino == device.st_ino;
 }
 
+static int is_rgb32(void) {
+  const char *layout = getenv("LOVYANGFX_TEST_FRAMEBUFFER_LAYOUT");
+  return layout && layout[0] == '3' && layout[1] == '2' && layout[2] == '\0';
+}
+
 int ioctl(int fd, unsigned long request, ...) {
   va_list args;
   va_start(args, request);
@@ -20,14 +25,30 @@ int ioctl(int fd, unsigned long request, ...) {
 
   // The NIF uses the regular file for mmap and gets the framebuffer layout here.
   if (request == FBIOGET_FSCREENINFO && is_test_framebuffer(fd)) {
-    *(struct fb_fix_screeninfo *)arg = (struct fb_fix_screeninfo){
-        .line_length = 11, .smem_len = 44};
+    if (is_rgb32()) {
+      *(struct fb_fix_screeninfo *)arg = (struct fb_fix_screeninfo){
+          .type = FB_TYPE_PACKED_PIXELS, .visual = FB_VISUAL_TRUECOLOR,
+          .line_length = 1304, .smem_len = 1304 * 244};
+    } else {
+      *(struct fb_fix_screeninfo *)arg = (struct fb_fix_screeninfo){
+          .line_length = 11, .smem_len = 44};
+    }
     return 0;
   }
   if (request == FBIOGET_VSCREENINFO && is_test_framebuffer(fd)) {
-    *(struct fb_var_screeninfo *)arg = (struct fb_var_screeninfo){
-        .xres = 4, .yres = 3, .xres_virtual = 5, .yres_virtual = 4,
-        .xoffset = 1, .yoffset = 1, .bits_per_pixel = 16};
+    if (is_rgb32()) {
+      *(struct fb_var_screeninfo *)arg = (struct fb_var_screeninfo){
+          .xres = 320, .yres = 241, .xres_virtual = 326, .yres_virtual = 244,
+          .xoffset = 2, .yoffset = 1, .bits_per_pixel = 32,
+          .red = {.offset = 16, .length = 8},
+          .green = {.offset = 8, .length = 8},
+          .blue = {.offset = 0, .length = 8},
+          .transp = {.offset = 24, .length = 8}};
+    } else {
+      *(struct fb_var_screeninfo *)arg = (struct fb_var_screeninfo){
+          .xres = 4, .yres = 3, .xres_virtual = 5, .yres_virtual = 4,
+          .xoffset = 1, .yoffset = 1, .bits_per_pixel = 16};
+    }
     return 0;
   }
 
