@@ -1,6 +1,6 @@
 # Raspberry Pi 3 の Nerves サンプル
 
-Raspberry Pi 3 と 800 × 480 の DSI ディスプレイで、起動時にテストパターンを一度描画します。LovyanGFX はこのリポジトリのソースを path dependency として参照します。Nerves システムは [piyopiyoex/nerves_system_rpi3_dsi_media](https://github.com/piyopiyoex/nerves_system_rpi3_dsi_media) の固定コミットを使います。
+Raspberry Pi 3 と 800 × 480 の DSI ディスプレイで、起動時に文字、図形、色を組み合わせた描画サンプルを表示します。LovyanGFX はこのリポジトリのソースを path dependency として参照します。Nerves システムは [piyopiyoex/nerves_system_rpi3_dsi_media](https://github.com/piyopiyoex/nerves_system_rpi3_dsi_media) の固定コミットを使います。
 
 ## ビルドと起動
 
@@ -28,13 +28,13 @@ dtoverlay=vc4-kms-dsi-7inch
 
 解像度や framebuffer のパスが異なる場合は [config/config.exs](config/config.exs) の `:display` を合わせて再ビルドします。LovyanGFX は Linux framebuffer を使うため、`/dev/fb0` が利用できる構成が必要です。
 
-Ethernet は DHCP で接続します。SSH の公開鍵を設定した場合は、DHCP で割り当てられた IP アドレスに接続できます。IEx からパターンを再描画するには以下を実行します。
+Ethernet は DHCP で接続します。SSH の公開鍵を設定した場合は、DHCP で割り当てられた IP アドレスに接続できます。IEx では NervesMOTD が表示され、Toolshed のヘルパーを使えます。描画を更新するには以下を実行します。
 
 ```elixir
 SampleApp.draw()
 ```
 
-黒い背景に「LovyanGFX on Nerves」と赤・緑・青の四角形が表示されれば、描画を確認できています。
+濃紺の背景に LovyanGFX のタイトル、色付きの図形、ディスプレイの状態が表示されます。レイアウトは 800 × 480 を想定しています。
 
 ## ホストでの確認
 

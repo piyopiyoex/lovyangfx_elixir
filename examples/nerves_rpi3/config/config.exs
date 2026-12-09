@@ -5,6 +5,8 @@ config :sample_app, display: [width: 800, height: 480, framebuffer: "/dev/fb0"]
 if Mix.target() == :rpi3 do
   Application.start(:nerves_bootstrap)
 
+  config :nerves, :firmware, rootfs_overlay: "rootfs_overlay"
+
   config :lovyangfx_elixir, backend: LovyanGFX.NativeBackend
 
   config :shoehorn, init: [:nerves_runtime, :nerves_pack]

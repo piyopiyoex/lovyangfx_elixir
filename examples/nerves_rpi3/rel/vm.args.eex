@@ -4,3 +4,5 @@
 -user elixir
 -run elixir start_cli
 -extra --no-halt
+--
+--dot-iex /etc/iex.exs

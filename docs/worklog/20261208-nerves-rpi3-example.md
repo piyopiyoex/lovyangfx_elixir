@@ -18,3 +18,9 @@
 | Raspberry Pi 3 実機 | `nerves-mn30.local` に OTA 書き込み成功。SSH で `sample_app` の起動、800 × 480 と `SampleApp.draw()` の `:ok` を確認。目視による表示確認は未実施 |
 
 ビルド時に Nerves 1.15 の release API と Shoehorn が必要なことを確認し、サンプルの設定を修正した。実機はサンプルファームウェアで起動した状態にしている。
+
+## 2026-12-09 描画サンプルと IEx
+
+文字、円、角丸矩形、三角形を組み合わせた 800 × 480 の画面に更新し、IEx 起動時の NervesMOTD 表示と Toolshed の import を追加した。release の上書きを明示し、再ビルド時に新しい依存とコードが反映されるようにした。
+
+実機に OTA 更新し、IEx の MOTD と Toolshed の import、`SampleApp.draw()` の `:ok`、800 × 480 を確認した。描画の目視確認は未実施。
