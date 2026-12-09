@@ -10,8 +10,9 @@ defmodule SampleApp.MixProject do
       deps: deps(),
       releases: [
         sample_app: [
-          include_erts: &Nerves.erts/0,
-          steps: [&Nerves.init_release/1, :assemble]
+          cookie: "sample_app_cookie",
+          include_erts: &Nerves.Release.erts/0,
+          steps: [&Nerves.Release.init/1, :assemble]
         ]
       ]
     ]
@@ -25,6 +26,7 @@ defmodule SampleApp.MixProject do
     [
       {:lovyangfx_elixir, path: "../.."},
       {:nerves, "~> 1.11", runtime: false, targets: :rpi3},
+      {:shoehorn, "~> 0.9.1", targets: :rpi3},
       {:nerves_pack, "~> 0.7.0", targets: :rpi3},
       {:nerves_system_rpi3,
        github: "piyopiyoex/nerves_system_rpi3_dsi_media",

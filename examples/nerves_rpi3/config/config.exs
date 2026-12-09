@@ -7,6 +7,8 @@ if Mix.target() == :rpi3 do
 
   config :lovyangfx_elixir, backend: LovyanGFX.NativeBackend
 
+  config :shoehorn, init: [:nerves_runtime, :nerves_pack]
+
   config :vintage_net,
     config: [{"eth0", %{type: VintageNetEthernet, ipv4: %{method: :dhcp}}}]
 

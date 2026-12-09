@@ -14,5 +14,7 @@
 | --- | --- |
 | ホストの NullBackend | 文字と RGB 3 色の描画コマンドを確認 |
 | `MIX_TARGET=rpi3 mix deps.get` | 固定コミットと ARMv7 toolchain の取得に成功 |
-| `MIX_TARGET=rpi3 mix firmware` | Buildroot の設定生成まで成功。依存ソースの取得中に停止したため、ファームウェアイメージの生成は未確認 |
-| Raspberry Pi 3 実機 | サンプルの表示は未確認 |
+| `MIX_TARGET=rpi3 mix firmware` | 2026-12-09 にカスタムシステムとファームウェアイメージのビルド成功 |
+| Raspberry Pi 3 実機 | `nerves-mn30.local` に OTA 書き込み成功。SSH で `sample_app` の起動、800 × 480 と `SampleApp.draw()` の `:ok` を確認。目視による表示確認は未実施 |
+
+ビルド時に Nerves 1.15 の release API と Shoehorn が必要なことを確認し、サンプルの設定を修正した。実機はサンプルファームウェアで起動した状態にしている。
