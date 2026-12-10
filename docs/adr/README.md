@@ -10,6 +10,7 @@
 | 番号 | 問い | 現在の判断 |
 |---|---|---|
 | [0001](0001-device固有のframebuffer差分をopt-in-capabilityとして扱う.md) | device 固有の framebuffer 差分をどこで扱うか | public drawing API を維持し、native presentation の opt-in capability として扱う |
+| [0002](0002-direct-bgra32-image-transfer.md) | direct BGRA32 への画像転送の差分をどこで補正するか | native framebuffer adapter で色・座標を変換し、上流の変形・透過処理を再利用する |
 
 ## ADR の書き方
 

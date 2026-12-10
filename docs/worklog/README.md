@@ -11,3 +11,8 @@
 | 2026-12-10 | [旧 Nerves デモとの整合性と描画回帰検証](20261210-quickstart-demo-parity.md) |
 | 2026-12-10 | [Quickstart の二画面構成とタッチ操作](20261210-quickstart-touch-navigation.md) |
 | 2026-12-10 | [開発用 justfile の追加](20261210-justfile.md) |
+| 2026-12-10 | [共通 API 整合化 Phase 1](2026-12-10-api-alignment-phase1.md) |
+| 2026-12-10 | [共通 API 整合化 Phase 2](2026-12-10-api-alignment-phase2.md) |
+| 2026-12-10 | [共通 API 整合化 Phase 3](2026-12-10-api-alignment-phase3.md) |
+| 2026-12-10 | [共通 API 整合化 Phase 4](2026-12-10-api-alignment-phase4.md) |
+| 2026-12-10 | [共通 API の Raspberry Pi 3 実機検証](2026-12-10-api-alignment-hardware-validation.md) |
