@@ -34,9 +34,17 @@
 class SpriteFramebufferPanel : public lgfx::Panel_fb {
  public:
   bool can_blit_rgb565() const {
-    const size_t end_x = static_cast<size_t>(_var_info.xoffset) + _width;
-    const size_t end_y = static_cast<size_t>(_var_info.yoffset) + _height;
-    return _fbp && _fbp != MAP_FAILED && _internal_rotation == 0 &&
+    return _internal_rotation == 0 && can_blit_rgb565_image();
+  }
+
+ private:
+  bool can_blit_rgb565_image() const {
+    const bool transposed = (_internal_rotation & 1) != 0;
+    const size_t physical_width = transposed ? _height : _width;
+    const size_t physical_height = transposed ? _width : _height;
+    const size_t end_x = static_cast<size_t>(_var_info.xoffset) + physical_width;
+    const size_t end_y = static_cast<size_t>(_var_info.yoffset) + physical_height;
+    return _fbp && _fbp != MAP_FAILED &&
            _var_info.bits_per_pixel == 32 &&
            _fix_info.type == FB_TYPE_PACKED_PIXELS &&
            _fix_info.visual == FB_VISUAL_TRUECOLOR &&
@@ -49,15 +57,62 @@ class SpriteFramebufferPanel : public lgfx::Panel_fb {
            (_var_info.transp.length == 0 ||
             (_var_info.transp.offset == 24 && _var_info.transp.length == 8 &&
              !_var_info.transp.msb_right)) &&
-           _width <= _var_info.xres && _height <= _var_info.yres &&
+           physical_width <= _var_info.xres && physical_height <= _var_info.yres &&
            end_x <= _var_info.xres_virtual && end_y <= _var_info.yres_virtual &&
            _fix_info.line_length > 0 && end_x * 4 <= _fix_info.line_length &&
            end_y <= static_cast<size_t>(_screensize) / _fix_info.line_length;
   }
 
+ public:
+  // LovyanGFX's bgra8888_t is stored as A,R,G,B, not Linux B,G,R,A.
+  // Keep its pixelcopy/affine sampling and key-color skipping, but convert
+  // each written run before touching the mapped framebuffer. Coordinates
+  // passed by LGFXBase are already clipped in logical screen space.
+  void writeImage(uint_fast16_t x, uint_fast16_t y, uint_fast16_t w,
+                  uint_fast16_t h, lgfx::pixelcopy_t* param, bool use_dma) override {
+    if (!can_blit_rgb565_image() ||
+        param->dst_depth != lgfx::color_depth_t::argb8888_4Byte ||
+        !param->fp_copy || !param->fp_skip) {
+      lgfx::Panel_fb::writeImage(x, y, w, h, param, use_dma);
+      return;
+    }
+    if (!w || !h || x >= _width || y >= _height ||
+        w > _width - x || h > _height - y) return;
+
+    constexpr uint32_t chunk_size = 64;
+    lgfx::bgra8888_t converted[chunk_size];
+    const uint32_t src_x = param->src_x32;
+    const uint32_t src_y = param->src_y32;
+    for (uint_fast16_t row = 0; row < h; ++row) {
+      param->src_x32 = src_x;
+      param->src_y32 = src_y + (uint32_t(row) << lgfx::pixelcopy_t::FP_SCALE);
+      for (uint32_t col = 0; col < w;) {
+        const uint32_t count = std::min<uint32_t>(chunk_size, w - col);
+        uint32_t pos = 0;
+        while (pos < count) {
+          const uint32_t first = pos;
+          pos = param->fp_copy(converted, pos, count, param);
+          for (uint32_t i = first; i < pos; ++i) {
+            auto* dest = logical_bgra_pixel(x + col + i, y + row);
+            const auto& pixel = converted[i];
+            dest[0] = pixel.B8();
+            dest[1] = pixel.G8();
+            dest[2] = pixel.R8();
+            dest[3] = 255;
+          }
+          if (pos < count) pos = param->fp_skip(pos, count, param);
+        }
+        col += count;
+      }
+    }
+    // Preserve the upstream row-advance convention for the caller.
+    param->src_x32 = src_x;
+    param->src_y32 = src_y + (uint32_t(h) << lgfx::pixelcopy_t::FP_SCALE);
+  }
+
   // A 16-bit LGFX sprite stores swap565_t pixels without row padding.
   bool blit_rgb565(LGFX_Sprite& sprite, int32_t x, int32_t y) {
-    if (sprite.getRotation() != 0 ||
+    if (!can_blit_rgb565() || sprite.getRotation() != 0 ||
         sprite.getColorDepth() != lgfx::color_depth_t::rgb565_2Byte ||
         !sprite.getBuffer()) return false;
 
@@ -77,11 +132,21 @@ class SpriteFramebufferPanel : public lgfx::Panel_fb {
   }
 
  private:
+  uint8_t* logical_bgra_pixel(int64_t x, int64_t y) const {
+    const unsigned rotation = _internal_rotation;
+    if ((1u << rotation) & 0b10010110) y = _height - 1 - y;
+    if (rotation & 2) x = _width - 1 - x;
+    if (rotation & 1) std::swap(x, y);
+    return reinterpret_cast<uint8_t*>(_fbp) +
+           (static_cast<size_t>(_var_info.yoffset) + y) * _fix_info.line_length +
+           (static_cast<size_t>(_var_info.xoffset) + x) * 4;
+  }
+
   // Share clipping and BGRA conversion between opaque sprite and image input.
   template <typename ReadPixel>
   bool blit_rgb565_pixels(int32_t w, int32_t h, int32_t x, int32_t y,
                           ReadPixel read_pixel) {
-    if (!can_blit_rgb565() || w <= 0 || h <= 0) return false;
+    if (!can_blit_rgb565_image() || w <= 0 || h <= 0) return false;
 
     const int64_t sw = w, sh = h;
     const int64_t left = std::max<int64_t>(0, x);
@@ -90,12 +155,12 @@ class SpriteFramebufferPanel : public lgfx::Panel_fb {
     const int64_t bottom = std::min<int64_t>(_height, int64_t{y} + sh);
     if (left >= right || top >= bottom) return true;
 
+    // Match Panel_fb::drawPixelPreclipped: flip logical axes, then transpose.
+    // Clip in logical coordinates before converting to physical coordinates.
     for (int64_t row = top; row < bottom; ++row) {
       size_t source = static_cast<size_t>((row - y) * sw + (left - x));
-      auto* dest = reinterpret_cast<uint8_t*>(_fbp) +
-                   (static_cast<size_t>(_var_info.yoffset) + row) * _fix_info.line_length +
-                   (static_cast<size_t>(_var_info.xoffset) + left) * 4;
-      for (int64_t col = left; col < right; ++col, ++source, dest += 4) {
+      for (int64_t col = left; col < right; ++col, ++source) {
+        auto* dest = logical_bgra_pixel(col, row);
         const auto pixel = read_pixel(source);
         dest[0] = pixel.B8();
         dest[1] = pixel.G8();
