@@ -152,7 +152,7 @@ defmodule LovyanGFX.Command do
 
   defp normalize_command({:push_sprite, name, x, y}) do
     with :ok <- validate_sprite_name(name),
-         :ok <- validate_ints([x, y]) do
+         :ok <- validate_transfer_coords(name, x, y, :integer) do
       {:ok, {:push_sprite, name, x, y}}
     end
   end
@@ -164,7 +164,7 @@ defmodule LovyanGFX.Command do
   # Legacy spelling remains accepted; new commands use push_sprite/5.
   defp normalize_command({:push_sprite_with_key_color, name, x, y, color}) do
     with :ok <- validate_sprite_name(name),
-         :ok <- validate_ints([x, y]),
+         :ok <- validate_transfer_coords(name, x, y, :integer),
          {:ok, rgb565} <- LovyanGFX.Color.normalize(color) do
       {:ok, {:push_sprite_with_key_color, name, x, y, rgb565}}
     end
@@ -180,7 +180,8 @@ defmodule LovyanGFX.Command do
 
   defp normalize_command({:push_rotate_zoom, name, x, y, angle, zoom_x, zoom_y}) do
     with :ok <- validate_sprite_name(name),
-         :ok <- validate_numbers([x, y, angle, zoom_x, zoom_y]),
+         :ok <- validate_transfer_coords(name, x, y, :number),
+         :ok <- validate_numbers([angle, zoom_x, zoom_y]),
          :ok <- validate_positive_number(zoom_x),
          :ok <- validate_positive_number(zoom_y) do
       {:ok, {:push_rotate_zoom, name, x, y, angle, zoom_x, zoom_y}}
@@ -191,7 +192,8 @@ defmodule LovyanGFX.Command do
          {:push_rotate_zoom, name, x, y, angle, zoom_x, zoom_y, transparent_color}
        ) do
     with :ok <- validate_sprite_name(name),
-         :ok <- validate_numbers([x, y, angle, zoom_x, zoom_y]),
+         :ok <- validate_transfer_coords(name, x, y, :number),
+         :ok <- validate_numbers([angle, zoom_x, zoom_y]),
          :ok <- validate_positive_number(zoom_x),
          :ok <- validate_positive_number(zoom_y),
          {:ok, rgb565} <- LovyanGFX.Color.normalize(transparent_color) do
@@ -365,6 +367,15 @@ defmodule LovyanGFX.Command do
       {:ok, {operation, path, x, y}}
     end
   end
+
+  defp validate_transfer_coords(id, x, y, _kind) when is_integer(id) do
+    if is_integer(x) and x in -32768..32767 and is_integer(y) and y in -32768..32767,
+      do: :ok,
+      else: {:error, {:invalid_transfer_coordinates, x, y}}
+  end
+
+  defp validate_transfer_coords(_id, x, y, :integer), do: validate_ints([x, y])
+  defp validate_transfer_coords(_id, x, y, :number), do: validate_numbers([x, y])
 
   defp validate_sprite_name(id) when is_integer(id) and id in 1..254, do: :ok
 
