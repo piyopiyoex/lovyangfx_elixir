@@ -74,7 +74,9 @@ defmodule LovyanGFX.Command do
     normalize_rgb565_image(:push_image, x, y, width, height, rgb565_binary)
   end
 
-  defp normalize_command({:push_rgb565, x, y, width, height, rgb565_binary}) do
+  defp normalize_command({:push_rgb565, x, y, width, height, rgb565_binary})
+       when is_integer(x) and x in -32768..32767 and is_integer(y) and y in -32768..32767 and
+              is_integer(width) and width in 1..32767 and is_integer(height) and height in 1..32767 do
     normalize_rgb565_image(:push_rgb565, x, y, width, height, rgb565_binary)
   end
 
@@ -119,6 +121,9 @@ defmodule LovyanGFX.Command do
     normalize_image_file_command(:draw_qoi_file, path, x, y)
   end
 
+  defp normalize_command({:create_sprite, id, width, height}) when is_integer(id),
+    do: normalize_command({:create_sprite, id, width, height, 16})
+
   defp normalize_command({:create_sprite, name, width, height}) do
     with :ok <- validate_sprite_name(name),
          :ok <- validate_positive_int(width),
@@ -129,8 +134,7 @@ defmodule LovyanGFX.Command do
 
   defp normalize_command({:create_sprite, name, width, height, color_depth}) do
     with :ok <- validate_sprite_name(name),
-         :ok <- validate_positive_int(width),
-         :ok <- validate_positive_int(height),
+         :ok <- validate_sprite_dimensions(name, width, height),
          :ok <- validate_color_depth(color_depth) do
       {:ok, {:create_sprite, name, width, height, color_depth}}
     end
@@ -208,15 +212,15 @@ defmodule LovyanGFX.Command do
   end
 
   defp normalize_command({:set_text_size, size}) do
-    with :ok <- validate_positive_number(size) do
-      {:ok, {:set_text_size, size}}
+    with {:ok, scale} <- normalize_text_scale(size) do
+      {:ok, {:set_text_size, scale}}
     end
   end
 
   defp normalize_command({:set_text_size, size_x, size_y}) do
-    with :ok <- validate_positive_number(size_x),
-         :ok <- validate_positive_number(size_y) do
-      {:ok, {:set_text_size, size_x, size_y}}
+    with {:ok, sx} <- normalize_text_scale(size_x),
+         {:ok, sy} <- normalize_text_scale(size_y) do
+      {:ok, {:set_text_size, sx, sy}}
     end
   end
 
@@ -366,6 +370,23 @@ defmodule LovyanGFX.Command do
          :ok <- validate_ints([x, y]) do
       {:ok, {operation, path, x, y}}
     end
+  end
+
+  defp normalize_text_scale(size)
+       when is_number(size) and size >= 1 / 1024 and size <= 65535 / 1024 do
+    {:ok, if(is_integer(size), do: size, else: round(size * 1024) / 1024)}
+  end
+
+  defp normalize_text_scale(size), do: {:error, {:invalid_text_scale, size}}
+
+  defp validate_sprite_dimensions(id, w, h) when is_integer(id) do
+    if is_integer(w) and w in 1..32767 and is_integer(h) and h in 1..32767,
+      do: :ok,
+      else: {:error, {:invalid_sprite_dimensions, w, h}}
+  end
+
+  defp validate_sprite_dimensions(_id, w, h) do
+    with :ok <- validate_positive_int(w), do: validate_positive_int(h)
   end
 
   defp validate_transfer_coords(id, x, y, _kind) when is_integer(id) do
