@@ -442,7 +442,8 @@ static bool get_command_tuple(ErlNifEnv* env, ERL_NIF_TERM term, int* arity, con
 }
 
 static const lgfx::IFont* font_from_name(const std::string& name) {
-  if (name == "font0") return &fonts::Font0;
+  if (name == "ascii" || name == "font0") return &fonts::Font0;
+  if (name == "jp") return &fonts::lgfxJapanGothic_16;
   if (name == "font2") return &fonts::Font2;
   if (name == "font4") return &fonts::Font4;
   if (name == "font6") return &fonts::Font6;
