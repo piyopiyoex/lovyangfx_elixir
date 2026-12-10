@@ -38,6 +38,7 @@ defmodule LovyanGFX.NullBackendTest do
   end
 
   test "render/1 records normalized commands" do
+    assert :ok = LovyanGFX.NullBackend.start(width: 800, height: 480)
     assert :ok = LovyanGFX.NullBackend.render([{:fill_screen, 0x0000}])
     assert :ok = LovyanGFX.NullBackend.render([{:draw_pixel, 1, 2, 0xFFFF}])
 
