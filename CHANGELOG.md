@@ -5,7 +5,8 @@
 ### 共通 API 整合化 Phase 5
 
 - 両ライブラリで共用する静止画サンプルと [移行ガイド](docs/migration-guide.md) を追加する。
-- ライブラリ60件、Quickstart 24件成功、失敗0件、実機専用4件除外。Raspberry Pi 3 と ESP32-S3 で共通描画サンプルを目視確認した。AtomLGFX 側の契約・目視検証も成功。
+- 描画命令の数値引数の事前検証を修正する。`nil`、非数値、対象の C int 範囲外の整数を拒否し、不正入力が後続の native 実行に達しないようにする。
+- ライブラリ61件、Quickstart 24件成功、失敗0件、実機専用4件除外。Raspberry Pi 3 と ESP32-S3 で共通描画サンプルを目視確認した。AtomLGFX 側の契約・目視検証も成功。
 
 ### 共通 API 整合化 Phase 4
 
