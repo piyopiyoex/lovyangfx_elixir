@@ -68,7 +68,7 @@ $(TOOLCHAIN_INFO): FORCE
 
 check-lgfx-version: $(LGFX_DIR)
 	@grep -qx 'version=$(LGFX_VERSION)' $(LGFX_DIR)/library.properties || \
-		{ echo 'LovyanGFX version mismatch; run scripts/update_lovyangfx $(LGFX_VERSION)' >&2; exit 1; }
+		{ echo 'LovyanGFX version mismatch; run tools/update_lovyangfx $(LGFX_VERSION)' >&2; exit 1; }
 
 $(NIF_SO): $(LGFX_DIR) $(NIF_SOURCES) c_src/icons.cpp Makefile $(TOOLCHAIN_INFO) | check-lgfx-version
 	@mkdir -p $(PRIV_DIR)

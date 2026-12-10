@@ -82,7 +82,7 @@ MIX_TARGET=rpi3 NERVES_SSH_PUBLIC_KEY="$HOME/.ssh/id_ed25519.pub" mix firmware
 初代 7 インチ Touch Display を KMS で使う場合、`rpi_7inch` プロファイルを選択できます。システムの `config.txt` を元に旧 touchscreen overlay を無効化し、`vc4-kms-v3d` と `vc4-kms-dsi-7inch` を有効にします。
 
 ```sh
-MIX_TARGET=rpi3 elixir scripts/prepare_display_profile.exs rpi_7inch
+MIX_TARGET=rpi3 elixir tools/prepare_display_profile.exs rpi_7inch
 
 MIX_TARGET=rpi3 NERVES_DISPLAY_PROFILE=rpi_7inch \
   NERVES_SSH_PUBLIC_KEY="$HOME/.ssh/id_ed25519.pub" mix firmware
@@ -291,7 +291,7 @@ CI でもこの独立したプロジェクトをチェックします。ホス�
 | `lib/sample_app/touch.ex` | 任意のタッチ入力と座標変換・タップ検出 |
 | `lib/sample_app/framebuffer.ex` | デバイス出現待ち |
 | `rel/vm.args.eex`, `rootfs_overlay/` | VM と IEx の起動設定 |
-| `scripts/` | DSI boot profile 生成 |
+| `tools/` | DSI boot profile 生成 |
 | `assets/` | 実機 framebuffer のキャプチャ手順と README 用画像 |
 | `test/` | ホスト側テスト |
 

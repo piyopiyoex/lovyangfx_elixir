@@ -46,7 +46,7 @@ LovyanGFX のソースは `c_src/vendor/lovyangfx` に取得して利用しま�
 
 - upstream のソースツリーはこのリポジトリに commit しません
 - ディレクトリがなければビルド時に `1.3.1` を取得します
-- 既存のソースを更新する場合は `scripts/update_lovyangfx 1.3.1` を実行してください
+- 既存のソースを更新する場合は `tools/update_lovyangfx 1.3.1` を実行してください
 
 ## 基本的な使い方
 
