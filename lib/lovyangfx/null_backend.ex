@@ -40,6 +40,9 @@ defmodule LovyanGFX.NullBackend do
   end
 
   @impl true
+  def render(commands, _display?), do: render(commands)
+
+  @impl true
   def width do
     state()
     |> Map.get(:options)
