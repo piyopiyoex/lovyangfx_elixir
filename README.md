@@ -341,3 +341,13 @@ mix test --include target
 
 長期的な設計判断は [`docs/adr`](https://github.com/piyopiyoex/lovyangfx_elixir/tree/main/docs/adr) に記録しています。
 実装や検証の経緯は [`docs/worklog`](docs/worklog/README.md) に記録しています。
+
+### 上流準拠の Elixir 版 MovingIcons（実験・実機未検証）
+
+初期化済みの画面を専有して実行します。ネイティブ版や BasicOps とは同時に実行しないでください。
+
+```elixir
+LovyanGFX.Examples.MovingIcons.Elixir.run(frames: 60)
+```
+
+50個・2枚の短冊スプライトを使う参照デモです。`render/2` の `display: false` で途中の自動反映を抑止し、最終短冊で反映します。詳細は [作業記録](docs/worklog/2026-12-10-moving-icons-reference.md) を参照してください。
