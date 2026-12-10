@@ -15,6 +15,8 @@ defmodule LovyanGFX.NullBackend do
     started?: false,
     options: nil,
     commands: [],
+    rotation: 0,
+    presentations: 0,
     moving_icons_started?: false,
     moving_icons_options: nil,
     moving_icons_status: nil,
@@ -23,49 +25,92 @@ defmodule LovyanGFX.NullBackend do
 
   @impl true
   def start(opts) do
-    update_state(%{@empty_state | started?: true, options: opts})
-    maybe_echo(:start, opts)
-    :ok
-  end
-
-  @impl true
-  def render(commands) do
-    update_state(fn state ->
-      state
-      |> Map.update!(:commands, &(&1 ++ commands))
-    end)
-
-    maybe_echo(:render, commands)
-    :ok
-  end
-
-  @impl true
-  def width do
-    state()
-    |> Map.get(:options)
-    |> case do
-      nil -> 0
-      opts -> Keyword.get(opts, :width, 0)
+    if state().started? do
+      :already_started
+    else
+      update_state(%{@empty_state | started?: true, options: opts})
+      maybe_echo(:start, opts)
+      :ok
     end
   end
 
   @impl true
-  def height do
-    state()
-    |> Map.get(:options)
-    |> case do
-      nil -> 0
-      opts -> Keyword.get(opts, :height, 0)
+  def close do
+    if state().moving_icons_started?, do: {:error, :resource_busy}, else: reset()
+  end
+
+  @impl true
+  def render(commands), do: render(commands, true)
+
+  @impl true
+  def render(commands, display?) do
+    current = state()
+
+    cond do
+      current.moving_icons_started? ->
+        {:error, :resource_busy}
+
+      not current.started? ->
+        {:error, :not_initialized}
+
+      commands == [] ->
+        :ok
+
+      true ->
+        explicit = Enum.count(commands, &(&1 == {:display}))
+        automatic = if display? and List.last(commands) != {:display}, do: 1, else: 0
+
+        rotation =
+          Enum.reduce(commands, current.rotation, fn
+            {:set_rotation, value}, _ -> value
+            _, value -> value
+          end)
+
+        update_state(%{
+          current
+          | commands: current.commands ++ commands,
+            rotation: rotation,
+            presentations: current.presentations + explicit + automatic
+        })
+
+        maybe_echo(:render, commands)
+        :ok
     end
   end
 
   @impl true
-  def rotation, do: 0
+  def width, do: dimension(:width)
+
+  @impl true
+  def height, do: dimension(:height)
+
+  defp dimension(axis) do
+    current = state()
+
+    if current.started? do
+      axis =
+        if rem(current.rotation, 2) == 1,
+          do: if(axis == :width, do: :height, else: :width),
+          else: axis
+
+      Keyword.fetch!(current.options, axis)
+    else
+      {:error, :not_initialized}
+    end
+  end
+
+  @impl true
+  def rotation do
+    current = state()
+    if current.started?, do: current.rotation, else: {:error, :not_initialized}
+  end
 
   @impl true
   def moving_icons_start(opts) do
     update_state(fn state ->
       state
+      |> Map.put(:started?, true)
+      |> Map.put(:options, state.options || opts)
       |> Map.put(:moving_icons_started?, true)
       |> Map.put(:moving_icons_options, opts)
     end)
