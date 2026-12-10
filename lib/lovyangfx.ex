@@ -63,6 +63,7 @@ defmodule LovyanGFX do
   """
   def render(commands, opts \\ []) do
     with {:ok, display?} <- render_options(opts),
+         :ok <- validate_sprite_commands(commands),
          {:ok, normalized} <- normalize_commands(commands) do
       backend = LovyanGFX.Backend.impl()
 
@@ -122,6 +123,11 @@ defmodule LovyanGFX do
 
   defp render_options(opts), do: {:error, {:invalid_options, opts}}
 
+  defp validate_sprite_commands(commands) when is_list(commands),
+    do: LovyanGFX.SpriteTarget.validate(commands)
+
+  defp validate_sprite_commands(commands), do: {:error, {:invalid_commands, commands}}
+
   defp normalize_commands(commands) when is_list(commands),
     do: normalize_commands(commands, [])
 
@@ -150,7 +156,10 @@ defmodule LovyanGFX do
        when reason in [:not_initialized, :already_initialized, :resource_busy, :out_of_memory],
        do: error
 
-  defp normalize_result({:error, {:unsupported_operation, _}} = error), do: error
+  defp normalize_result({:error, {kind, _}} = error)
+       when kind in [:unsupported_operation, :sprite_not_found, :sprite_already_exists,
+                     :sprite_in_use, :invalid_sprite_transfer],
+       do: error
   defp normalize_result({:error, :display_not_initialized}), do: {:error, :not_initialized}
   defp normalize_result({:error, :moving_icons_running}), do: {:error, :resource_busy}
   defp normalize_result({:error, reason}), do: {:error, {:native_error, reason}}
