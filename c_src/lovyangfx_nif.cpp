@@ -407,7 +407,19 @@ static bool get_binary_string(ErlNifEnv* env, ERL_NIF_TERM term, std::string& ou
 }
 
 static bool get_name(ErlNifEnv* env, ERL_NIF_TERM term, std::string& out) {
-  return get_atom_string(env, term, out) || get_binary_string(env, term, out);
+  unsigned int id = 0;
+  if (enif_get_uint(env, term, &id)) {
+    if (id < 1 || id > 254) return false;
+    out = "i:" + std::to_string(id);
+    return true;
+  }
+
+  std::string name;
+  if (!(get_atom_string(env, term, name) || get_binary_string(env, term, name)) ||
+      name.empty()) return false;
+  // Prefix ALL names to avoid collisions, including literal "i:1".
+  out = name == "screen" ? "screen" : "n:" + name;
+  return true;
 }
 
 static bool get_color(ErlNifEnv* env, ERL_NIF_TERM term, uint32_t* out) {
@@ -533,6 +545,11 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
       return false;
     }
 
+    if (sprite_by_name(sprite_name) != nullptr) {
+      *error_reason = "sprite_already_exists";
+      return false;
+    }
+
     std::unique_ptr<LGFX_Sprite> sprite;
     if (g_framebuffer_mode == FramebufferMode::Direct) {
       sprite = std::make_unique<LGFX_Sprite>(g_lcd.get());
@@ -541,7 +558,7 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
     }
     sprite->setColorDepth(depth);
     if (!sprite->createSprite(w, h)) {
-      *error_reason = "create_sprite_failed";
+      *error_reason = "out_of_memory";
       return false;
     }
     g_sprites[sprite_name] = std::move(sprite);
@@ -553,8 +570,14 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
       *error_reason = "invalid_delete_sprite";
       return false;
     }
-    if (g_current_target == sprite_name) g_current_target = "screen";
-    g_sprites.erase(sprite_name);
+    if (g_current_target == sprite_name) {
+      *error_reason = "sprite_in_use";
+      return false;
+    }
+    if (g_sprites.erase(sprite_name) == 0) {
+      *error_reason = "sprite_not_found";
+      return false;
+    }
     return true;
   }
 
@@ -568,7 +591,7 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
       return true;
     }
     if (sprite_by_name(sprite_name) == nullptr) {
-      *error_reason = "unknown_sprite";
+      *error_reason = "sprite_not_found";
       return false;
     }
     g_current_target = sprite_name;
@@ -581,11 +604,12 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
       return false;
     }
     LGFX_Sprite* sprite = sprite_by_name(sprite_name);
-    if (sprite == nullptr) { *error_reason = "unknown_sprite"; return false; }
-    LovyanGFX* target = screen_target();
+    if (sprite == nullptr) { *error_reason = "sprite_not_found"; return false; }
+    if (g_current_target == sprite_name) { *error_reason = "invalid_sprite_transfer"; return false; }
+    LovyanGFX* target = current_render_target();
     if (target == nullptr) { *error_reason = "display_not_initialized"; return false; }
     // Same pixel-format mismatch as MovingIcons on direct 32-bit fbdev.
-    if (g_framebuffer_mode != FramebufferMode::Direct ||
+    if (g_current_target != "screen" || g_framebuffer_mode != FramebufferMode::Direct ||
         !g_lcd->blit_rgb565(*sprite, x, y)) {
       sprite->pushSprite(target, x, y);
     }
@@ -599,8 +623,9 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
       return false;
     }
     LGFX_Sprite* sprite = sprite_by_name(sprite_name);
-    if (sprite == nullptr) { *error_reason = "unknown_sprite"; return false; }
-    LovyanGFX* target = screen_target();
+    if (sprite == nullptr) { *error_reason = "sprite_not_found"; return false; }
+    if (g_current_target == sprite_name) { *error_reason = "invalid_sprite_transfer"; return false; }
+    LovyanGFX* target = current_render_target();
     if (target == nullptr) { *error_reason = "display_not_initialized"; return false; }
     sprite->pushSprite(target, x, y, rgb565_color(color));
     return true;
@@ -614,16 +639,17 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
       return false;
     }
     LGFX_Sprite* sprite = sprite_by_name(sprite_name);
-    if (sprite == nullptr) { *error_reason = "unknown_sprite"; return false; }
+    if (sprite == nullptr) { *error_reason = "sprite_not_found"; return false; }
+    if (g_current_target == sprite_name) { *error_reason = "invalid_sprite_transfer"; return false; }
     if (arity == 8) {
       if (!get_color(env, tuple[7], &color)) { *error_reason = "invalid_key_color"; return false; }
-      LovyanGFX* target = screen_target();
+      LovyanGFX* target = current_render_target();
       if (target == nullptr) { *error_reason = "display_not_initialized"; return false; }
       sprite->pushRotateZoom(target, static_cast<float>(dst_x), static_cast<float>(dst_y),
                              static_cast<float>(angle), static_cast<float>(zoom_x),
                              static_cast<float>(zoom_y), rgb565_color(color));
     } else {
-      LovyanGFX* target = screen_target();
+      LovyanGFX* target = current_render_target();
       if (target == nullptr) { *error_reason = "display_not_initialized"; return false; }
       sprite->pushRotateZoom(target, static_cast<float>(dst_x), static_cast<float>(dst_y),
                              static_cast<float>(angle), static_cast<float>(zoom_x), static_cast<float>(zoom_y));
@@ -635,6 +661,16 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
   if (target == nullptr) {
     *error_reason = "unknown_target";
     return false;
+  }
+
+  if (op == "set_pivot" && arity == 3) {
+    if (!get_int_arg(env, tuple[1], &x) || !get_int_arg(env, tuple[2], &y) ||
+        x < -32768 || x > 32767 || y < -32768 || y > 32767) {
+      *error_reason = "invalid_pivot";
+      return false;
+    }
+    target->setPivot(x, y);
+    return true;
   }
 
   if ((op == "fill_screen" || op == "clear") && arity == 2) {
@@ -1328,6 +1364,14 @@ static ERL_NIF_TERM render_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv
     if (!execute_command(env, head, &reason)) {
       target->endWrite();
       g_current_target = "screen";
+      if (reason && tuple && arity >= 2) {
+        const std::string kind(reason);
+        if (kind == "sprite_not_found" || kind == "sprite_already_exists" ||
+            kind == "sprite_in_use" || kind == "invalid_sprite_transfer") {
+          return enif_make_tuple2(env, atom(env, "error"),
+              enif_make_tuple2(env, atom(env, reason), tuple[1]));
+        }
+      }
       return error(env, reason ? reason : "render_failed");
     }
     list = tail;

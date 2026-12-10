@@ -17,6 +17,7 @@ defmodule LovyanGFX.NullBackend do
     commands: [],
     rotation: 0,
     presentations: 0,
+    sprites: %{},
     moving_icons_started?: false,
     moving_icons_options: nil,
     moving_icons_status: nil,
@@ -57,24 +58,88 @@ defmodule LovyanGFX.NullBackend do
         :ok
 
       true ->
-        explicit = Enum.count(commands, &(&1 == {:display}))
-        automatic = if display? and List.last(commands) != {:display}, do: 1, else: 0
+        execute_commands(commands, current, :screen, display?)
+    end
+  end
 
-        rotation =
-          Enum.reduce(commands, current.rotation, fn
-            {:set_rotation, value}, _ -> value
-            _, value -> value
-          end)
+  defp execute_commands([], current, _target, auto_display?) do
+    state = if auto_display?, do: %{current | presentations: current.presentations + 1}, else: current
+    update_state(state)
+    :ok
+  end
 
-        update_state(%{
-          current
-          | commands: current.commands ++ commands,
-            rotation: rotation,
-            presentations: current.presentations + explicit + automatic
-        })
+  defp execute_commands([command | rest], current, target, auto_display?) do
+    case execute_command(command, current, target) do
+      {:ok, next, next_target} ->
+        next = %{next | commands: next.commands ++ [command]}
+        execute_commands(rest, next, next_target, auto_display? and (rest != [] or command != {:display}))
 
-        maybe_echo(:render, commands)
-        :ok
+      {:error, _} = error ->
+        # Record the successful prefix. No rollback and no automatic presentation.
+        update_state(current)
+        error
+    end
+  end
+
+  defp execute_command({:create_sprite, id, w, h}, state, target),
+    do: create_sprite(id, w, h, 16, state, target)
+
+  defp execute_command({:create_sprite, id, w, h, depth}, state, target),
+    do: create_sprite(id, w, h, depth, state, target)
+
+  defp execute_command({:delete_sprite, id}, state, target) do
+    key = LovyanGFX.SpriteTarget.key(id)
+
+    cond do
+      key == target -> {:error, {:sprite_in_use, id}}
+      not Map.has_key?(state.sprites, key) -> {:error, {:sprite_not_found, id}}
+      true -> {:ok, %{state | sprites: Map.delete(state.sprites, key)}, target}
+    end
+  end
+
+  defp execute_command({:target, id}, state, _target) do
+    key = LovyanGFX.SpriteTarget.key(id)
+
+    if key == :screen or Map.has_key?(state.sprites, key),
+      do: {:ok, state, key},
+      else: {:error, {:sprite_not_found, id}}
+  end
+
+  defp execute_command(command, state, target)
+       when is_tuple(command) and tuple_size(command) >= 2 and
+              elem(command, 0) in [:push_sprite, :push_sprite_with_key_color, :push_rotate_zoom] do
+    id = elem(command, 1)
+    key = LovyanGFX.SpriteTarget.key(id)
+
+    cond do
+      key == target or key in [:screen, :invalid] -> {:error, {:invalid_sprite_transfer, id}}
+      not Map.has_key?(state.sprites, key) -> {:error, {:sprite_not_found, id}}
+      true -> {:ok, state, target}
+    end
+  end
+
+  defp execute_command({:set_rotation, value}, state, :screen),
+    do: {:ok, %{state | rotation: value}, :screen}
+
+  defp execute_command({:set_rotation, value}, state, target) do
+    sprites = Map.update!(state.sprites, target, &Map.put(&1, :rotation, value))
+    {:ok, %{state | sprites: sprites}, target}
+  end
+
+  defp execute_command({:display}, state, target),
+    do: {:ok, %{state | presentations: state.presentations + 1}, target}
+
+  defp execute_command(_command, state, target), do: {:ok, state, target}
+
+  defp create_sprite(id, w, h, depth, state, target) do
+    key = LovyanGFX.SpriteTarget.key(id)
+
+    cond do
+      key in [:screen, :invalid] -> {:error, {:invalid_target, id}}
+      Map.has_key?(state.sprites, key) -> {:error, {:sprite_already_exists, id}}
+      true ->
+        sprite = %{width: w, height: h, depth: depth, rotation: 0}
+        {:ok, %{state | sprites: Map.put(state.sprites, key, sprite)}, target}
     end
   end
 
