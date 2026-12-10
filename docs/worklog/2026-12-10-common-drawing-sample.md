@@ -1,0 +1,29 @@
+# 2026-12-10 共通描画サンプル（Phase 5）
+
+## 目的と実装
+
+AtomLGFX と LovyanGFX Elixir で同じ描画命令列を使用できることを、独立した静止画サンプルで確認する。
+共通の [`SampleApp.CommonDrawing.commands/2`](../../examples/nerves_rpi3/lib/sample_app/common_drawing.ex) は画面サイズのみを引数に取り、
+初期化や実際の描画処理には依存しない。200 × 144 の固定領域を中央に配置するため、
+異なる画面サイズでも同じ構図を比較できる。必要な画像データはコンパイル時に生成する。
+
+入口は `SampleApp.common_drawing/0`（Quickstart の IEx）。既存の表示設定、公開 facade、描画の排他制御を利用する。
+既存の MovingIcons、既定起動モード、公開 API、共通仕様書は変更しない。
+第三の Hex パッケージは作成せず、共通描画モジュールを両リポジトリで同期する。
+
+## 確認項目
+
+- `:ascii` と datum によるタイトル、3 色の矩形と LE RGB565 の 3 色画像が同じ色になること。
+- 数値 ID の生成、選択中 sprite への非黒キー透過、画面への転送、pivot・90° 回転・1.5 倍拡大、削除。
+- 正常時はスプライト ID 1、2 が解放されること。専用サンプル画面で未使用の ID を使う。
+- 小さい画面を `{:error, {:unsupported_display_size, ...}}` で拒否すること。
+- 途中失敗時は共通 render の契約どおりロールバックされない。再試行前に専用デモの表示を終了・再初期化するか、機器を再起動する。
+
+## 検証
+
+`examples/nerves_rpi3/test/common_drawing_test.exs` を追加した。200 × 144、320 × 240、480 × 320、800 × 480 で命令列を検査する。
+ルートで `just format`、`just check`。Pi 3 firmware の再構築・OTA 後に IEx で実行する。
+
+実行環境に Elixir/Mix がないため、新規テスト、format、ビルド、実機の表示結果は未確認。
+既存の Pi 3 実機検証結果とは区別する。共通サンプルの表示品質、AtomVM 実機での動作、
+日本語フォントの最小保証文字集合、移行ガイド、残るエラー契約の適合性は引き続き確認する。

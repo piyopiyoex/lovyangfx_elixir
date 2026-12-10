@@ -21,6 +21,9 @@ defmodule SampleApp do
   @doc "Start the animated public drawing API demo (800 x 480)."
   def basic_ops, do: request(:basic_ops)
 
+  @doc "共通 API の静止画サンプルを描画します。"
+  def common_drawing, do: request(:common_drawing)
+
   @doc "Stop the active animation and release its resources."
   def stop, do: request(:stop)
 
@@ -132,6 +135,16 @@ defmodule SampleApp do
 
   defp validate_scene(:moving_icons, _display), do: :ok
 
+  defp validate_scene(:common_drawing, display) do
+    width = display[:width]
+    height = display[:height]
+
+    if is_integer(width) and width in 200..32767 and is_integer(height) and
+         height in 144..32767,
+       do: :ok,
+       else: {:error, {:unsupported_display_size, {width, height}}}
+  end
+
   defp validate_scene(:basic_ops, display) do
     if {display[:width], display[:height]} == {800, 480},
       do: :ok,
@@ -146,6 +159,20 @@ defmodule SampleApp do
       {error, state} ->
         {error, state}
     end
+  end
+
+  defp activate(:common_drawing, _display, state) do
+    result =
+      safe(fn ->
+        with width when is_integer(width) <- LovyanGFX.width(),
+             height when is_integer(height) <- LovyanGFX.height(),
+             {:ok, commands} <- SampleApp.CommonDrawing.commands(width, height) do
+          LovyanGFX.render(commands)
+        end
+      end)
+
+    # 静止画なのでタイマーもタッチ切替も追加しない。次の IEx 操作で切り替える。
+    {result, state}
   end
 
   defp activate(:moving_icons, display, state) do

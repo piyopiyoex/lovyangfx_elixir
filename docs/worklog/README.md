@@ -16,3 +16,4 @@
 | 2026-12-10 | [共通 API 整合化 Phase 3](2026-12-10-api-alignment-phase3.md) |
 | 2026-12-10 | [共通 API 整合化 Phase 4](2026-12-10-api-alignment-phase4.md) |
 | 2026-12-10 | [共通 API の Raspberry Pi 3 実機検証](2026-12-10-api-alignment-hardware-validation.md) |
+| 2026-12-10 | [共通描画サンプル（Phase 5）](2026-12-10-common-drawing-sample.md) |
