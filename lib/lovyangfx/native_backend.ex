@@ -23,6 +23,9 @@ defmodule LovyanGFX.NativeBackend do
   def render(commands), do: LovyanGFX.Native.render(commands)
 
   @impl true
+  def render(commands, display?), do: LovyanGFX.Native.render(commands, display?)
+
+  @impl true
   def width, do: LovyanGFX.Native.width()
 
   @impl true
