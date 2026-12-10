@@ -3,7 +3,7 @@ defmodule LovyanGFX do
   Elixir API for LovyanGFX framebuffer rendering.
 
   The consuming application must prepare the framebuffer device before calling
-  `start/1`. For example, a Nerves app should load the display drivers, wait for
+  `init/1`. For example, a Nerves app should load the display drivers, wait for
   `/dev/fb0`, and detach the framebuffer console if needed.
   """
 
@@ -26,43 +26,121 @@ defmodule LovyanGFX do
       180 degrees. Drawing coordinates, dimensions, and `rotation/0` are
       controlled by the drawing target and `{:set_rotation, index}`.
   """
+  @deprecated "Use init/0 or init/1 instead"
   def start(opts \\ []) do
     with {:ok, normalized_opts} <- LovyanGFX.Options.normalize_display(opts) do
       LovyanGFX.Backend.impl().start(normalized_opts)
     end
   end
 
-  @doc """
-  Render a batch of LovyanGFX-style drawing commands.
+  @doc "Initialize the display explicitly; repeated initialization returns an error."
+  def init(opts \\ []) do
+    case LovyanGFX.Options.normalize_display(opts) do
+      {:ok, normalized} ->
+        case LovyanGFX.Backend.impl().start(normalized) do
+          :already_started -> {:error, :already_initialized}
+          result -> normalize_result(result)
+        end
 
-  Examples:
-
-      LovyanGFX.render([
-        {:fill_screen, :black},
-        {:set_text_color, :white},
-        {:set_cursor, 10, 10},
-        {:println, "Hello LovyanGFX"},
-        {:draw_line, 0, 40, 200, 40, :red}
-      ])
-
-  """
-  def render(commands) when is_list(commands) do
-    case LovyanGFX.Command.normalize(commands) do
-      {:ok, normalized_commands} -> LovyanGFX.Backend.impl().render(normalized_commands)
-      {:error, reason} -> {:error, reason}
+      {:error, _} ->
+        {:error, {:invalid_options, opts}}
     end
   end
 
-  def render(_commands), do: {:error, :commands_must_be_a_list}
+  @doc "Release the display and its sprites. Closing an already closed display is a no-op."
+  def close do
+    backend = LovyanGFX.Backend.impl()
 
-  @doc "Return the current display width after initialization."
-  def width, do: LovyanGFX.Backend.impl().width()
+    if function_exported?(backend, :close, 0),
+      do: normalize_result(backend.close()),
+      else: {:error, {:unsupported_operation, :close}}
+  end
 
-  @doc "Return the current display height after initialization."
-  def height, do: LovyanGFX.Backend.impl().height()
+  @doc """
+  Render a command list. By default a nonempty list is presented after its
+  last command unless that command is already :display. Use display: false
+  to suppress automatic presentation, not explicit display commands.
+  """
+  def render(commands, opts \\ []) do
+    with {:ok, display?} <- render_options(opts),
+         {:ok, normalized} <- normalize_commands(commands) do
+      backend = LovyanGFX.Backend.impl()
 
-  @doc "Return the LovyanGFX drawing rotation index for the screen target."
-  def rotation, do: LovyanGFX.Backend.impl().rotation()
+      result =
+        if display? do
+          backend.render(normalized)
+        else
+          if function_exported?(backend, :render, 2),
+            do: backend.render(normalized, false),
+            else: {:error, {:unsupported_operation, :render_display_option}}
+        end
+
+      normalize_result(result)
+    end
+  end
+
+  @doc "Explicitly present the screen."
+  def display, do: render([:display], display: false)
+
+  @doc "Return the current display width, or an initialization error."
+  def width, do: normalize_result(LovyanGFX.Backend.impl().width())
+
+  @doc "Return the current display height, or an initialization error."
+  def height, do: normalize_result(LovyanGFX.Backend.impl().height())
+
+  @doc "Return the current rotation index, or an initialization error."
+  def rotation, do: normalize_result(LovyanGFX.Backend.impl().rotation())
+
+  @doc "Set the screen rotation (0..7), without automatic presentation."
+  def set_rotation(rotation) when is_integer(rotation) and rotation in 0..7,
+    do: render([{:set_rotation, rotation}], display: false)
+
+  def set_rotation(rotation), do: {:error, {:invalid_rotation, rotation}}
+
+  defp render_options(opts) when is_list(opts) do
+    if Keyword.keyword?(opts) and Keyword.keys(opts) in [[], [:display]] do
+      case Keyword.get(opts, :display, true) do
+        value when is_boolean(value) -> {:ok, value}
+        _ -> {:error, {:invalid_options, opts}}
+      end
+    else
+      {:error, {:invalid_options, opts}}
+    end
+  end
+
+  defp render_options(opts), do: {:error, {:invalid_options, opts}}
+
+  defp normalize_commands(commands) when is_list(commands),
+    do: normalize_commands(commands, [])
+
+  defp normalize_commands(commands), do: {:error, {:invalid_commands, commands}}
+
+  defp normalize_commands([], acc), do: {:ok, Enum.reverse(acc)}
+
+  defp normalize_commands([command | rest], acc) do
+    case LovyanGFX.Command.normalize([command]) do
+      {:ok, [normalized]} -> normalize_commands(rest, [normalized | acc])
+      {:error, {kind, _}} = error when kind in [:invalid_color, :invalid_font, :invalid_text_datum] ->
+        error
+      {:error, {:invalid_sprite_name, id}} when elem(command, 0) == :target ->
+        {:error, {:invalid_target, id}}
+      {:error, _} ->
+        {:error, {:invalid_command, command}}
+    end
+  end
+
+  defp normalize_result(:ok), do: :ok
+  defp normalize_result(value) when is_integer(value), do: value
+
+  defp normalize_result({:error, reason} = error)
+       when reason in [:not_initialized, :already_initialized, :resource_busy, :out_of_memory],
+       do: error
+
+  defp normalize_result({:error, {:unsupported_operation, _}} = error), do: error
+  defp normalize_result({:error, :display_not_initialized}), do: {:error, :not_initialized}
+  defp normalize_result({:error, :moving_icons_running}), do: {:error, :resource_busy}
+  defp normalize_result({:error, reason}), do: {:error, {:native_error, reason}}
+  defp normalize_result(other), do: {:error, {:native_error, other}}
 
   @doc "Seconds since kernel boot at which the MovingIcons demo started."
   def timings, do: LovyanGFX.Examples.MovingIcons.timings()
