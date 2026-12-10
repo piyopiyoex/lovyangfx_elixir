@@ -2,7 +2,9 @@
 
 `lovyangfx_elixir` は、Linux framebuffer 向けの [LovyanGFX](https://github.com/lovyan03/LovyanGFX) を Elixir から使うための NIF ラッパーです。
 
-Nerves を主な利用対象にしていますが、パッケージ自体は Nerves 専用ではありません。`/dev/fb0` を使える Linux 環境であれば利用できます。
+Nerves を主な利用対象にしていますが、パッケージ自体は Nerves 専用ではありません。`/dev/fb0` を利用できる Linux 環境を対象とします。framebuffer の形式やドライバーによって対応する描画経路が異なります。
+
+まず実機で試したい場合は、[Nerves Quickstart](https://github.com/piyopiyoex/lovyangfx_elixir/tree/main/examples/nerves_rpi3) を参照してください。BasicOps と MovingIcons の二画面をタッチまたは IEx で切り替えられます。Raspberry Pi 3 で描画・タッチ操作を確認済みです（Pi 4 は設定のみ、実機未検証）。
 
 ## できること
 
@@ -20,6 +22,8 @@ Nerves を主な利用対象にしていますが、パッケージ自体は Ner
 - `/dev/fb0` の出現待ち
 - 必要なら framebuffer console の切り離し
 - タッチ入力やシステム情報の収集
+
+描画専用の Nerves ディスプレイでは、アプリ側で Linux の framebuffer console を切り離し、ログは SSH の IEx から RingLogger で確認できます。設定例は [Quickstart のディスプレイ設定](https://github.com/piyopiyoex/lovyangfx_elixir/tree/main/examples/nerves_rpi3#ディスプレイを描画専用にする) を参照してください。
 
 ## インストール
 
@@ -41,8 +45,8 @@ Elixir API のドキュメントも [HexDocs](https://hexdocs.pm/lovyangfx_elixi
 LovyanGFX のソースは `c_src/vendor/lovyangfx` に取得して利用します。
 
 - upstream のソースツリーはこのリポジトリに commit しません
-- ディレクトリがなければビルド時に `1.2.29` を取得します
-- 意図的に更新したい場合は `scripts/update_lovyangfx` を使います
+- ディレクトリがなければビルド時に `1.3.1` を取得します
+- 既存のソースを更新する場合は `scripts/update_lovyangfx 1.3.1` を実行してください
 
 ## 基本的な使い方
 
@@ -245,6 +249,8 @@ LovyanGFX.rotation()
 
 ## Nerves での利用
 
+Raspberry Pi 3 / 4 と DSI ディスプレイで試すには、[LovyanGFX Quickstart（Nerves サンプル）](https://github.com/piyopiyoex/lovyangfx_elixir/tree/main/examples/nerves_rpi3) を参照してください。独立した Mix プロジェクトで、起動時の BasicOps（色・図形・文字・sprite・画面の向き）、独立した MovingIcons、タッチまたは IEx によるシーン切り替え、ホストでの NullBackend テストを用意しています。
+
 通常の描画 API を使う場合:
 
 ```elixir
@@ -284,11 +290,21 @@ LovyanGFX.Examples.MovingIcons.set_touch("Touch ON")
 mix test
 ```
 
-native smoke test と buffered RGB565 の出力テスト。Linux ホスト上で、framebuffer を一時ファイルに置き換えて回転・バイト順・stride・offset を確認します。
+native smoke test と framebuffer の出力テスト。Linux ホスト上で、framebuffer を一時ファイルに置き換えて buffered RGB565 の回転・バイト順・stride・offset、および direct 32-bit の opaque RGB565 sprite と MovingIcons の色・画素の変化を確認します。
 
 ```sh
 mix test --include native
 ```
+
+MovingIcons の実際の NIF 出力をホストで画像として保存する場合（PPM、必要なら PNG に変換）:
+
+```sh
+LOVYANGFX_TEST_CAPTURE_DIR=/tmp/lovyangfx-render mix test test/lovyangfx/direct_framebuffer_test.exs --include native
+# ImageMagick を使用する場合
+magick /tmp/lovyangfx-render/movingicons.ppm /tmp/lovyangfx-render/movingicons.png
+```
+
+32-bit の対応する framebuffer では opaque な RGB565 sprite を明示的に B・G・R・A 順で転送します。回転済み sprite、透明色付き転送、別形式の framebuffer などは従来の経路を維持します。
 
 framebuffer が必要な smoke test:
 
@@ -307,3 +323,4 @@ mix test --include target
 ## 設計判断
 
 長期的な設計判断は [`docs/adr`](https://github.com/piyopiyoex/lovyangfx_elixir/tree/main/docs/adr) に記録しています。
+実装や検証の経緯は [`docs/worklog`](docs/worklog/README.md) に記録しています。

@@ -1,0 +1,240 @@
+defmodule SampleApp do
+  @moduledoc """
+  Interactive LovyanGFX Quickstart with BasicOps and MovingIcons scenes.
+  Use the touchscreen or `basic_ops/0`, `moving_icons/0` and `stop/0` from IEx.
+
+  Calls through this module are serialized. Drawing directly with `LovyanGFX`
+  bypasses this coordination; call `stop/0` before doing so.
+  """
+
+  use GenServer
+  require Logger
+
+  alias LovyanGFX.Examples.MovingIcons
+  alias SampleApp.{BasicOps, Framebuffer}
+
+  def start_link(_opts), do: GenServer.start_link(__MODULE__, :ok, name: __MODULE__)
+
+  @doc "Start the existing native MovingIcons demo."
+  def moving_icons, do: request(:moving_icons)
+
+  @doc "Start the animated public drawing API demo (800 x 480)."
+  def basic_ops, do: request(:basic_ops)
+
+  @doc "Stop the active animation and release its resources."
+  def stop, do: request(:stop)
+
+  @doc "Handle a completed tap in display coordinates (also useful from IEx)."
+  def tap(x, y) when is_integer(x) and is_integer(y), do: request({:tap, x, y})
+
+  defp request(demo), do: GenServer.call(__MODULE__, demo, :infinity)
+
+  @impl true
+  def init(:ok) do
+    state = %{scene: :idle, generation: nil, timer: nil, frame: 0}
+
+    if Application.get_env(:sample_app, :draw_on_boot, true) do
+      {:ok, state, {:continue, :basic_ops}}
+    else
+      {:ok, state}
+    end
+  end
+
+  @impl true
+  def handle_continue(:basic_ops, state) do
+    {_result, state} = switch(:basic_ops, state)
+    {:noreply, state}
+  end
+
+  @impl true
+  def handle_call({:tap, x, y}, _from, state) do
+    {result, state} =
+      case state.scene do
+        :basic_ops ->
+          if BasicOps.button_hit?(x, y), do: switch(:moving_icons, state), else: {:ok, state}
+
+        :moving_icons ->
+          display = Application.fetch_env!(:sample_app, :display)
+
+          if x >= 0 and x < display[:width] and y >= 0 and y < display[:height],
+            do: switch(:basic_ops, state),
+            else: {:ok, state}
+
+        :idle ->
+          {:ok, state}
+      end
+
+    {:reply, result, state}
+  end
+
+  def handle_call(demo, _from, state) do
+    {result, state} = switch(demo, state)
+    {:reply, result, state}
+  end
+
+  @impl true
+  def handle_info({:tick, generation}, %{generation: generation, scene: :basic_ops} = state) do
+    frame = state.frame + 1
+
+    case safe(fn -> BasicOps.draw(frame) end) do
+      :ok ->
+        {:noreply, schedule(%{state | frame: frame}, BasicOps.interval())}
+
+      error ->
+        Logger.error("BasicOps frame failed: #{inspect(error)}")
+        {_result, state} = stop_scene(state)
+        {:noreply, state}
+    end
+  end
+
+  # A cancelled timer may already be in the mailbox. Never render its stale frame.
+  def handle_info({:tick, _generation}, state), do: {:noreply, state}
+
+  @impl true
+  def terminate(_reason, state) do
+    _ = stop_scene(state)
+    :ok
+  end
+
+  defp switch(demo, state) do
+    {result, state} = transition(demo, state)
+
+    case result do
+      :ok -> Logger.info("LovyanGFX #{demo}: ok")
+      error -> Logger.error("LovyanGFX #{demo} failed: #{inspect(error)}")
+    end
+
+    {result, state}
+  end
+
+  defp transition(:stop, state), do: stop_scene(state)
+
+  defp transition(demo, %{scene: demo} = state) when demo in [:basic_ops, :moving_icons],
+    do: {:ok, state}
+
+  defp transition(demo, state) do
+    display = Application.fetch_env!(:sample_app, :display)
+
+    case safe(fn ->
+           with :ok <- validate_scene(demo, display),
+                :ok <- wait_for_framebuffer(display),
+                :ok <- prepare_console(),
+                status when status in [:ok, :already_started] <- LovyanGFX.start(display),
+                :ok <- check_dimensions(display) do
+             :ok
+           end
+         end) do
+      :ok -> start_scene(demo, display, state)
+      error -> {error, state}
+    end
+  end
+
+  defp validate_scene(:moving_icons, _display), do: :ok
+
+  defp validate_scene(:basic_ops, display) do
+    if {display[:width], display[:height]} == {800, 480},
+      do: :ok,
+      else: {:error, {:demo_requires_display, 800, 480}}
+  end
+
+  defp start_scene(demo, display, state) do
+    case stop_scene(state) do
+      {:ok, state} ->
+        activate(demo, display, state)
+
+      {error, state} ->
+        {error, state}
+    end
+  end
+
+  defp activate(:moving_icons, display, state) do
+    result =
+      safe(fn ->
+        case MovingIcons.start(display) do
+          status when status in [:ok, :already_started] -> :ok
+          error -> error
+        end
+      end)
+
+    if result == :ok do
+      {:ok, %{state | scene: :moving_icons}}
+    else
+      {result, state}
+    end
+  end
+
+  defp activate(:basic_ops, _display, state) do
+    result =
+      safe(fn ->
+        with :ok <- BasicOps.create(),
+             :ok <- BasicOps.draw_static(),
+             do: BasicOps.draw(0)
+      end)
+
+    if result == :ok do
+      state = %{state | scene: :basic_ops, generation: make_ref(), frame: 0}
+      {:ok, schedule(state, BasicOps.interval())}
+    else
+      _ = safe(&BasicOps.delete/0)
+      {result, state}
+    end
+  end
+
+  defp stop_scene(state) do
+    if state.timer, do: Process.cancel_timer(state.timer)
+    state = %{state | timer: nil, generation: nil}
+
+    result =
+      safe(fn ->
+        with :ok <- MovingIcons.stop() do
+          if state.scene == :basic_ops, do: BasicOps.delete(), else: :ok
+        end
+      end)
+
+    if result == :ok do
+      {:ok, %{state | scene: :idle}}
+    else
+      {result, state}
+    end
+  end
+
+  defp schedule(state, delay) do
+    %{state | timer: Process.send_after(self(), {:tick, state.generation}, delay)}
+  end
+
+  defp safe(fun) do
+    fun.()
+  rescue
+    exception ->
+      Logger.error(Exception.format(:error, exception, __STACKTRACE__))
+      {:error, {:demo_exception, Exception.message(exception)}}
+  catch
+    :exit, reason -> {:error, {:demo_exit, reason}}
+  end
+
+  defp prepare_console do
+    if Application.get_env(:sample_app, :detach_framebuffer_console, false) do
+      Framebuffer.detach_console()
+    else
+      :ok
+    end
+  end
+
+  defp wait_for_framebuffer(display) do
+    case Application.get_env(:sample_app, :framebuffer_wait_ms) do
+      nil -> :ok
+      timeout -> Framebuffer.wait(Keyword.fetch!(display, :framebuffer), timeout)
+    end
+  end
+
+  defp check_dimensions(display) do
+    expected = {Keyword.fetch!(display, :width), Keyword.fetch!(display, :height)}
+    actual = {LovyanGFX.width(), LovyanGFX.height()}
+
+    if expected == actual do
+      :ok
+    else
+      {:error, {:unexpected_display_size, expected, actual}}
+    end
+  end
+end
