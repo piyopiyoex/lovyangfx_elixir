@@ -26,6 +26,7 @@
 - 詳細: [実機検証記録](worklog/2026-12-10-api-alignment-hardware-validation.md)、[ADR 0002](adr/0002-direct-bgra32-image-transfer.md)。各 Phase の作業記録は初期実装時点の履歴として残す。
 
 - 共通サンプル追加後は Quickstart 24 件成功、Pi 3 の firmware `958ae51e-84b2-5650-37c8-4b7b67dcef6c`（partition A、valid）で目視確認済み。詳細は [共通サンプル作業記録](worklog/2026-12-10-common-drawing-sample.md)、[移行ガイド](migration-guide.md)。
+- ESP32-S3 / ILI9488 と Pi 3 の共通描画サンプルの同時表示を利用者が目視確認した（写真は上記の作業記録を参照）。
 
 ## Phase 5 の残作業
 
@@ -33,6 +34,6 @@
 - 残る引数範囲、エラー分類、非推奨警告、フォントの最小保証文字集合、同期・排他制御、メモリ不足時の動作と性能を確認する。
 - 最終版の BasicOps / MovingIcons の目視・タッチ操作、透過付き変形などの追加実機検証を行う。MovingIcons の実装整合化自体は対象外。
 - 4 件の実機専用テスト、SHARP Brain の buffered RGB565 実機、Pi 4、未検証の framebuffer 形式・転送経路を区別して記録する。回転 0〜7 の画像転送はホストで検証済みだが、実機の目視確認は 0、1 の範囲に限る。
-- AtomLGFX の ESP32 実機検証は別途実施する。旧バッチの再生成と対応 firmware の組み合わせも確認する。
+- AtomLGFX の ESP32 共通描画サンプルは実機確認済み。個別 API・回帰・旧バッチ再生成は AtomLGFX 側で継続する。
 
 関連: [Phase 1](worklog/2026-12-10-api-alignment-phase1.md)、[Phase 2](worklog/2026-12-10-api-alignment-phase2.md)、[Phase 3](worklog/2026-12-10-api-alignment-phase3.md)、[Phase 4](worklog/2026-12-10-api-alignment-phase4.md)。旧 PR #10〜#12 は #13 に統合済み。各フェーズの完了条件は親 Issue に従う。

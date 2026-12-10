@@ -34,3 +34,13 @@ AtomLGFX と LovyanGFX Elixir で同じ描画命令列を使用できること�
 - Raspberry Pi 3 の `SampleApp.common_drawing()` は `:ok`、利用者の目視確認も成功。BasicOps / MovingIcons への切替 API は `:ok`。最終版の既存デモの目視・タッチ操作は未確認。
 - 両リポジトリの `common_drawing.ex` は同一 Git blob（`c79291afd7019cfe06d38e5fdc384fc0359dd1f9`）。
 - [移行ガイド](../migration-guide.md) を追加した。公開 API と共通仕様書は変更しない。
+
+## 追記: 2026-12-10 両プラットフォームの同時表示
+
+XIAO ESP32-S3 / ILI9488（320 × 480、AtomVM `0.7.0-beta.0+git.e2cacc99`）でも `common_drawing ok` と実機の表示を確認した。Raspberry Pi 3 / 公式 7 インチ Touch Display（800 × 480、Nerves、direct BGRA32）と並べ、共通描画モジュールによる同じ構図を利用者が目視確認した。
+
+![ESP32 と Raspberry Pi 3 の同時表示](../assets/common-drawing-cross-platform.webp)
+
+枠、タイトル、色矩形、RGB565 画像、スプライトの合成・回転拡大の外観を確認した。写真は反射・露出・手ぶれがあるため、厳密な色一致やピクセル単位の一致を証明するものではない。共通サンプルの実機検証は完了とするが、個別 API の境界値やエラー契約、既存デモの最終目視・タッチ操作、他の framebuffer 構成については未確認事項として維持する。
+
+AtomLGFX 側では、ホスト Elixir に存在する `Keyword.keys/1` が固定 AtomVM にないことを確認し、オプション検証をパターンマッチへ変更した。これは実行環境固有の問題であり、本リポジトリの公開 API と共通描画命令列は変更しない。
