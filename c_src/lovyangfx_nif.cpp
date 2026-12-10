@@ -442,7 +442,8 @@ static bool get_command_tuple(ErlNifEnv* env, ERL_NIF_TERM term, int* arity, con
 }
 
 static const lgfx::IFont* font_from_name(const std::string& name) {
-  if (name == "font0") return &fonts::Font0;
+  if (name == "ascii" || name == "font0") return &fonts::Font0;
+  if (name == "jp") return &fonts::lgfxJapanGothic_16;
   if (name == "font2") return &fonts::Font2;
   if (name == "font4") return &fonts::Font4;
   if (name == "font6") return &fonts::Font6;
@@ -1296,11 +1297,16 @@ static ERL_NIF_TERM start_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[
 }
 
 static ERL_NIF_TERM render_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[]) {
-  if (argc != 1) return enif_make_badarg(env);
-  if (g_moving_icons_running.load()) return error(env, "moving_icons_running");
+  bool auto_display = true;
+  if (argc != 1 && argc != 2) return enif_make_badarg(env);
+  if (argc == 2 && !parse_bool(env, argv[1], &auto_display)) return enif_make_badarg(env);
+  unsigned int command_count = 0;
+  if (!enif_get_list_length(env, argv[0], &command_count)) return enif_make_badarg(env);
 
   std::lock_guard<std::mutex> lk(g_lcd_mtx);
-  if (!ensure_display_init()) return error(env, "framebuffer_init_failed");
+  if (g_moving_icons_running.load()) return error(env, "resource_busy");
+  if (!g_display_inited.load()) return error(env, "not_initialized");
+  if (command_count == 0) return ok(env);
 
   LovyanGFX* target = screen_target();
   if (target == nullptr) return error(env, "display_not_initialized");
@@ -1310,19 +1316,41 @@ static ERL_NIF_TERM render_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv
   ERL_NIF_TERM tail;
 
   g_current_target = "screen";
+  bool last_display = false;
   target->startWrite();
   while (enif_get_list_cell(env, list, &head, &tail)) {
+    int arity = 0;
+    const ERL_NIF_TERM* tuple = nullptr;
+    std::string op;
+    last_display = get_command_tuple(env, head, &arity, &tuple) && arity == 1 &&
+                   get_atom_string(env, tuple[0], op) && op == "display";
     const char* reason = nullptr;
     if (!execute_command(env, head, &reason)) {
       target->endWrite();
+      g_current_target = "screen";
       return error(env, reason ? reason : "render_failed");
     }
     list = tail;
   }
   target->endWrite();
+  g_current_target = "screen";
 
-  if (!present_frame()) return error(env, "display_failed");
+  if (!enif_is_empty_list(env, list)) return error(env, "invalid_commands");
+  if (auto_display && !last_display && !present_frame()) return error(env, "display_failed");
 
+  return ok(env);
+}
+
+static ERL_NIF_TERM close_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM[]) {
+  if (argc != 0) return enif_make_badarg(env);
+  // Native demo startup takes the thread lock before the display lock.
+  // Keep that order and do not destroy a running demo's framebuffer.
+  std::lock_guard<std::mutex> thread_lk(g_moving_icons_thread_mtx);
+  if (g_moving_icons_running.load()) return error(env, "resource_busy");
+  if (g_moving_icons_thread.joinable()) g_moving_icons_thread.join();
+
+  std::lock_guard<std::mutex> lk(g_lcd_mtx);
+  cleanup_display_locked();
   return ok(env);
 }
 
@@ -1330,7 +1358,7 @@ static ERL_NIF_TERM width_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM[]) {
   if (argc != 0) return enif_make_badarg(env);
 
   std::lock_guard<std::mutex> lk(g_lcd_mtx);
-  if (!ensure_display_init()) return enif_make_int(env, 0);
+  if (!g_display_inited.load()) return error(env, "not_initialized");
   return enif_make_int(env, screen_width());
 }
 
@@ -1338,7 +1366,7 @@ static ERL_NIF_TERM height_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM[]) {
   if (argc != 0) return enif_make_badarg(env);
 
   std::lock_guard<std::mutex> lk(g_lcd_mtx);
-  if (!ensure_display_init()) return enif_make_int(env, 0);
+  if (!g_display_inited.load()) return error(env, "not_initialized");
   return enif_make_int(env, screen_height());
 }
 
@@ -1346,7 +1374,7 @@ static ERL_NIF_TERM rotation_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM[])
   if (argc != 0) return enif_make_badarg(env);
 
   std::lock_guard<std::mutex> lk(g_lcd_mtx);
-  if (!ensure_display_init()) return enif_make_int(env, 0);
+  if (!g_display_inited.load()) return error(env, "not_initialized");
   return enif_make_int(env, screen_rotation());
 }
 
@@ -1429,6 +1457,8 @@ static ErlNifFunc nif_funcs[] = {
   {"start", 5, start_nif},
   {"start", 6, start_nif},
   {"render", 1, render_nif, ERL_NIF_DIRTY_JOB_CPU_BOUND},
+  {"render", 2, render_nif, ERL_NIF_DIRTY_JOB_CPU_BOUND},
+  {"close", 0, close_nif, ERL_NIF_DIRTY_JOB_IO_BOUND},
   {"width", 0, width_nif},
   {"height", 0, height_nif},
   {"rotation", 0, rotation_nif},

@@ -17,6 +17,8 @@ defmodule LovyanGFX.Native do
     do: :erlang.nif_error(:nif_not_loaded)
 
   def render(_commands), do: :erlang.nif_error(:nif_not_loaded)
+  def render(_commands, _display), do: :erlang.nif_error(:nif_not_loaded)
+  def close, do: :erlang.nif_error(:nif_not_loaded)
   def width, do: :erlang.nif_error(:nif_not_loaded)
   def height, do: :erlang.nif_error(:nif_not_loaded)
   def rotation, do: :erlang.nif_error(:nif_not_loaded)

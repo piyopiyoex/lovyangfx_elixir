@@ -85,7 +85,7 @@ defmodule LovyanGFXTest do
   end
 
   test "render/1 returns validation errors without reaching the backend" do
-    assert {:error, :commands_must_be_a_list} = LovyanGFX.render(:invalid)
+    assert {:error, {:invalid_commands, :invalid}} = LovyanGFX.render(:invalid)
 
     assert {:error, {:invalid_color, :not_a_color}} =
              LovyanGFX.render([{:fill_screen, :not_a_color}])

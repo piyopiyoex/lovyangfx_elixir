@@ -341,3 +341,16 @@ mix test --include target
 
 長期的な設計判断は [`docs/adr`](https://github.com/piyopiyoex/lovyangfx_elixir/tree/main/docs/adr) に記録しています。
 実装や検証の経緯は [`docs/worklog`](docs/worklog/README.md) に記録しています。
+
+## 共通 API への移行（Phase 2、実装中）
+
+新規の基本描画では `LovyanGFX.init/0,1` と `LovyanGFX.render/1,2` を使用します。旧 `LovyanGFX.start/0,1` は移行期間中に維持します。
+
+```elixir
+alias LovyanGFX, as: LGFX
+:ok = LGFX.init(opts)
+:ok = LGFX.render([{:fill_screen, :black}, {:draw_pixel, 10, 10, :red}])
+:ok = LGFX.close()
+```
+
+opts は環境固有の設定です。共通仕様・対応状況は [共通 API 仕様](docs/api-compatibility.md) と [ロードマップ](docs/api-alignment-roadmap.md) を参照してください。現時点で全共通機能を実装済みではありません。実機検証前の変更です。
