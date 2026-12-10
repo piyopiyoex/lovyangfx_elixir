@@ -186,6 +186,13 @@ defmodule LovyanGFX.Command do
     end
   end
 
+  defp normalize_command({:set_swap_bytes, enabled}) when is_boolean(enabled),
+    do: {:ok, {:set_swap_bytes, enabled}}
+
+  defp normalize_command({:set_pivot, x, y}) do
+    with :ok <- validate_numbers([x, y]), do: {:ok, {:set_pivot, x, y}}
+  end
+
   defp normalize_command({:set_font, font}) do
     with {:ok, normalized_font} <- LovyanGFX.Font.normalize(font) do
       {:ok, {:set_font, normalized_font}}
