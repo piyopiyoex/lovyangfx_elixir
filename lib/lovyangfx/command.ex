@@ -186,9 +186,7 @@ defmodule LovyanGFX.Command do
   defp normalize_command({:push_rotate_zoom, name, x, y, angle, zoom_x, zoom_y}) do
     with :ok <- validate_sprite_name(name),
          :ok <- validate_transfer_coords(name, x, y, :number),
-         :ok <- validate_numbers([angle, zoom_x, zoom_y]),
-         :ok <- validate_positive_number(zoom_x),
-         :ok <- validate_positive_number(zoom_y) do
+         :ok <- validate_transform(name, angle, zoom_x, zoom_y) do
       {:ok, {:push_rotate_zoom, name, x, y, angle, zoom_x, zoom_y}}
     end
   end
@@ -198,9 +196,7 @@ defmodule LovyanGFX.Command do
        ) do
     with :ok <- validate_sprite_name(name),
          :ok <- validate_transfer_coords(name, x, y, :number),
-         :ok <- validate_numbers([angle, zoom_x, zoom_y]),
-         :ok <- validate_positive_number(zoom_x),
-         :ok <- validate_positive_number(zoom_y),
+         :ok <- validate_transform(name, angle, zoom_x, zoom_y),
          {:ok, rgb565} <- LovyanGFX.Color.normalize(transparent_color) do
       {:ok, {:push_rotate_zoom, name, x, y, angle, zoom_x, zoom_y, rgb565}}
     end
@@ -398,6 +394,27 @@ defmodule LovyanGFX.Command do
 
   defp validate_sprite_dimensions(_id, w, h) do
     with :ok <- validate_positive_int(w), do: validate_positive_int(h)
+  end
+
+  # Numeric IDs use the common scalar transform contract. Named sprites retain
+  # the existing platform-specific range and validation rules.
+  defp validate_transform(id, angle, sx, sy) when is_integer(id) do
+    if is_number(angle) and angle >= -360 and angle <= 360 and
+         valid_transform_scale?(sx) and valid_transform_scale?(sy) do
+      :ok
+    else
+      {:error, :invalid_transform}
+    end
+  end
+
+  defp validate_transform(_name, angle, sx, sy) do
+    with :ok <- validate_numbers([angle, sx, sy]),
+         :ok <- validate_positive_number(sx),
+         do: validate_positive_number(sy)
+  end
+
+  defp valid_transform_scale?(scale) do
+    is_number(scale) and scale >= 1 / 1024 and scale <= 65535 / 1024
   end
 
   defp validate_transfer_coords(id, x, y, _kind) when is_integer(id) do

@@ -135,4 +135,58 @@ defmodule LovyanGFX.Compatibility.DrawingFeaturesTest do
 
     assert {:ok, _} = LovyanGFX.Command.normalize(commands)
   end
+
+  test "common sprite transforms enforce ranges before native execution" do
+    before = NullBackend.state()
+
+    for command <- [
+          {:set_pivot, -32769, 0},
+          {:set_pivot, 0, 32768},
+          {:set_pivot, 0.5, 0},
+          {:push_rotate_zoom, 1, 32768, 0, 0, 1},
+          {:push_rotate_zoom, 1, 0, -32769, 0, 1},
+          {:push_rotate_zoom, 1, 0.5, 0, 0, 1},
+          {:push_rotate_zoom, 1, 0, 0, nil, 1},
+          {:push_rotate_zoom, 1, 0, 0, -360.1, 1},
+          {:push_rotate_zoom, 1, 0, 0, 360.1, 1, 1},
+          {:push_rotate_zoom, 1, 0, 0, 0, 0},
+          {:push_rotate_zoom, 1, 0, 0, 0, -1},
+          {:push_rotate_zoom, 1, 0, 0, 0, 1.0e-50},
+          {:push_rotate_zoom, 1, 0, 0, 0, 1.0e40},
+          {:push_rotate_zoom, 1, 0, 0, 0, 0.0009},
+          {:push_rotate_zoom, 1, 0, 0, 0, 64, 1},
+          {:push_rotate_zoom, 1, 0, 0, 0, 1, 64, :red},
+          {:push_rotate_zoom, 1, 0, 0, 0, 1, nil, :red}
+        ] do
+      assert LovyanGFX.render([{:fill_screen, :black}, command]) ==
+               {:error, {:invalid_command, command}}
+
+      assert NullBackend.state() == before
+    end
+
+    # Normalize only: avoid sending extreme sizes to native drawing.
+    commands = [
+      {:set_pivot, -32768, 32767},
+      {:push_rotate_zoom, 1, -32768, 32767, -360, 1 / 1024},
+      {:push_rotate_zoom, 1, 0, 0, 360, 65535 / 1024, 1.1},
+      {:push_rotate_zoom, 1, 0, 0, 12.345, 1.2345, 2.3456, :red}
+    ]
+
+    assert {:ok,
+            [
+              {:set_pivot, -32768, 32767},
+              {:push_rotate_zoom, 1, -32768, 32767, -360, lo, lo_y},
+              {:push_rotate_zoom, 1, 0, 0, 360, hi, 1.1},
+              {:push_rotate_zoom, 1, 0, 0, 12.345, 1.2345, 2.3456, 0xF800}
+            ]} = LovyanGFX.Command.normalize(commands)
+
+    assert lo == 1 / 1024
+    assert lo_y == lo
+    assert hi == 65535 / 1024
+    assert NullBackend.state() == before
+
+    # Named sprites retain the platform-specific legacy range.
+    assert {:ok, [{:push_rotate_zoom, :legacy, 0, 0, 720, 100, 100}]} =
+             LovyanGFX.Command.normalize([{:push_rotate_zoom, :legacy, 0, 0, 720, 100}])
+  end
 end
