@@ -1300,12 +1300,13 @@ static ERL_NIF_TERM render_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv
   bool auto_display = true;
   if (argc != 1 && argc != 2) return enif_make_badarg(env);
   if (argc == 2 && !parse_bool(env, argv[1], &auto_display)) return enif_make_badarg(env);
-  if (!enif_is_list(env, argv[0])) return enif_make_badarg(env);
+  unsigned int command_count = 0;
+  if (!enif_get_list_length(env, argv[0], &command_count)) return enif_make_badarg(env);
 
   std::lock_guard<std::mutex> lk(g_lcd_mtx);
   if (g_moving_icons_running.load()) return error(env, "resource_busy");
   if (!g_display_inited.load()) return error(env, "not_initialized");
-  if (enif_is_empty_list(env, argv[0])) return ok(env);
+  if (command_count == 0) return ok(env);
 
   LovyanGFX* target = screen_target();
   if (target == nullptr) return error(env, "display_not_initialized");
