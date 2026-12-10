@@ -3,6 +3,7 @@ defmodule LovyanGFX.Backend do
 
   @callback start(keyword()) :: :ok | :already_started | {:error, term()}
   @callback render(list()) :: :ok | {:error, term()}
+  @callback render(list(), boolean()) :: :ok | {:error, term()}
   @callback width() :: integer()
   @callback height() :: integer()
   @callback rotation() :: integer()
@@ -12,7 +13,7 @@ defmodule LovyanGFX.Backend do
   @callback moving_icons_set_touch(String.t()) :: :ok | {:error, term()}
   @callback moving_icons_stop() :: :ok | {:error, term()}
 
-  @optional_callbacks moving_icons_stop: 0
+  @optional_callbacks moving_icons_stop: 0, render: 2
 
   def impl do
     Application.get_env(:lovyangfx_elixir, :backend, LovyanGFX.NativeBackend)
