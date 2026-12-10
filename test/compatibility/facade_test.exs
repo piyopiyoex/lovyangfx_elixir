@@ -39,6 +39,26 @@ defmodule LovyanGFX.Compatibility.FacadeTest do
     assert LovyanGFX.Font.normalize(:unknown) == {:error, {:invalid_font, :unknown}}
   end
 
+  test "invalid numeric values are rejected before any backend state changes" do
+    assert :ok = LovyanGFX.init()
+    before = NullBackend.state()
+
+    for command <- [
+          {:draw_pixel, nil, 0, :red},
+          {:draw_pixel, 0, nil, :red},
+          {:draw_pixel, false, 0, :red},
+          {:draw_pixel, 2_147_483_648, 0, :red},
+          {:draw_pixel, -2_147_483_649, 0, :red},
+          {:push_rotate_zoom, 1, 0, 0, nil, 1, 1},
+          {:push_rotate_zoom, 1, 0, 0, 2_147_483_648, 1, 1}
+        ] do
+      assert LovyanGFX.render([{:fill_screen, :black}, command]) ==
+               {:error, {:invalid_command, command}}
+
+      assert NullBackend.state() == before
+    end
+  end
+
   test "lifecycle requires explicit initialization and permits reinitialization" do
     assert LovyanGFX.close() == :ok
     assert LovyanGFX.render([]) == {:error, :not_initialized}

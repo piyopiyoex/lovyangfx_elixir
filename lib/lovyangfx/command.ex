@@ -409,18 +409,31 @@ defmodule LovyanGFX.Command do
 
   defp validate_sprite_name(name), do: {:error, {:invalid_sprite_name, name}}
 
+  # Check every value before invoking the backend. Do not use nil as a sentinel:
+  # nil itself may be an invalid argument. The native integer reader uses C int.
   defp validate_numbers(values) do
-    case Enum.find(values, &(not is_number(&1))) do
-      nil -> :ok
-      value -> {:error, {:expected_number, value}}
-    end
+    Enum.find_value(values, :ok, fn value ->
+      cond do
+        not is_number(value) ->
+          {:error, {:expected_number, value}}
+
+        is_integer(value) and value not in -2_147_483_648..2_147_483_647 ->
+          {:error, {:integer_out_of_range, value}}
+
+        true ->
+          nil
+      end
+    end)
   end
 
   defp validate_ints(values) do
-    case Enum.find(values, &(not is_integer(&1))) do
-      nil -> :ok
-      value -> {:error, {:expected_integer, value}}
-    end
+    Enum.find_value(values, :ok, fn value ->
+      cond do
+        not is_integer(value) -> {:error, {:expected_integer, value}}
+        value not in -2_147_483_648..2_147_483_647 -> {:error, {:integer_out_of_range, value}}
+        true -> nil
+      end
+    end)
   end
 
   defp validate_non_negative_int(value) when is_integer(value) and value >= 0, do: :ok
