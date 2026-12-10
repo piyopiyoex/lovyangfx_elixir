@@ -129,6 +129,8 @@ defmodule LovyanGFX do
     end
   end
 
+  defp normalize_commands(invalid, _acc), do: {:error, {:invalid_commands, invalid}}
+
   defp normalize_result(:ok), do: :ok
   defp normalize_result(value) when is_integer(value), do: value
 
