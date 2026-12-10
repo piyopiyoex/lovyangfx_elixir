@@ -354,3 +354,27 @@ alias LovyanGFX, as: LGFX
 ```
 
 opts は環境固有の設定です。共通仕様・対応状況は [共通 API 仕様](docs/api-compatibility.md) と [ロードマップ](docs/api-alignment-roadmap.md) を参照してください。現時点で全共通機能を実装済みではありません。実機検証前の変更です。
+
+### 共通のスプライト・フォント・RGB565 画像（Phase 4、実機未検証）
+
+初期化済みの画面で、同じ render 内の生成・描画・転送・削除が可能です。
+
+```elixir
+alias LovyanGFX, as: LGFX
+
+pixels = LovyanGFX.Color.pixels_le([0xF800, 0x07E0])
+:ok = LGFX.render([
+  {:create_sprite, 1, 2, 1},
+  {:target, 1},
+  {:push_rgb565, 0, 0, 2, 1, pixels},
+  {:target, :screen},
+  {:push_sprite, 1, 10, 10},
+  {:delete_sprite, 1},
+  {:set_text_size, 2, 3},
+  {:set_font, :ascii},
+  {:set_text_color, :white},
+  {:draw_string, "Hello", 0, 20}
+])
+```
+
+詳細は [共通仕様](docs/api-compatibility.md) を参照してください。旧 push_sprite_with_key_color は移行用の表記です。新規コードは push_sprite の末尾に透過キーを指定してください。
