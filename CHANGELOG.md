@@ -5,7 +5,7 @@
 ### 共通 API 整合化 Phase 5
 
 - 両ライブラリで共用する静止画サンプルと [移行ガイド](docs/migration-guide.md) を追加する。
-- Quickstart 24 件成功。Raspberry Pi 3 で共通描画サンプルの目視確認済み。
+- ライブラリ60件、Quickstart 24件成功、失敗0件、実機専用4件除外。Raspberry Pi 3 と ESP32-S3 で共通描画サンプルを目視確認した。AtomLGFX 側の契約・目視検証も成功。
 
 ### 共通 API 整合化 Phase 4
 
@@ -27,7 +27,7 @@ Raspberry Pi 3 で主要共通 API の実機検証を実施し、上記の色化
 - 透過キー付き push_sprite の5要素形式、等倍率 push_rotate_zoom、set_pivot を追加する。旧 push_sprite_with_key_color の表記は移行期間中維持する。数値 ID の転送座標は signed 16 bit 整数とし、名前付き ID の既存座標拡張は維持する。
 - 存在しない ID、重複作成、選択中のスプライト削除、自己転送を明示的に拒否する。native の確保失敗は out_of_memory。失敗時の後続処理・自動反映は停止し、成功済みの命令は巻き戻さない。
 - Null backend にタグ付きリソース管理・ターゲット選択・画面とスプライトの回転の区別・成功済み命令の記録を追加する。実描画は行わない。
-- 既存の create_sprite / delete_sprite 命令を維持する。共通生成・削除の最終仕様は Phase 4 で確定する。
+- 既存の create_sprite / delete_sprite 命令を維持する。共通生成・削除は Phase 4 の仕様に整合した。
 
 転送先が従来の画面固定から変更される。従来どおり主画面へ転送する場合は {:target, :screen} を明示する。重複生成による置換や、存在しないスプライト削除の黙認に依存していたコードも移行が必要。Linux framebuffer shim と Nerves 実機で描画・透過・クリッピング・回転・メモリを検証する。
 
@@ -38,7 +38,7 @@ Raspberry Pi 3 で主要共通 API の実機検証を実施し、上記の色化
 - close はスプライト・フレームバッファーを解放する。MovingIcons が実行中の場合は resource_busy とし、明示的な停止後に終了する。ネイティブデモのアルゴリズム・API は変更しない。
 - render/2 の display オプション、空リスト no-op、末尾の重複反映防止、エラー時の自動反映中止を native と Null backend に追加。ターゲットを呼び出しの前後で :screen に戻す。
 - Null backend は初期化状態、回転、反映回数を記録する。描画の正しさや並行性を証明するものではない。
-- Font.normalize/1 に :ascii / :jp を追加し、既存フォント名は維持する。フォント状態の完全な互換性は Phase 4 で検証する。
+- Font.normalize/1 に :ascii / :jp を追加し、既存フォント名は維持する。主要なフォント状態の維持は Phase 4 の実機検証で確認した。
 - Errors.format_error/1 を追加。未分類のネイティブ理由は native_error で保持する。旧 render/1 の入力エラー・ネイティブエラー・未初期化時の戻り値の変更は破壊的変更として扱う。
 
 ### 共通 API 整合化 Phase 1

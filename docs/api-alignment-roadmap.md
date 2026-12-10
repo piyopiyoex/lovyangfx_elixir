@@ -1,6 +1,6 @@
 # 共通 API 整合化ロードマップ
 
-状態: Phase 1〜4 の初期実装と Raspberry Pi 3 の主要共通 API 実機検証済み。Phase 5 は残作業あり。親 Issue: #5。統合 PR: #13（draft）。共通仕様: [api-compatibility.md](api-compatibility.md)。
+状態: Phase 1〜4 の初期実装と Raspberry Pi 3 の主要共通 API 実機検証済み。Phase 5 の主要検証・移行ガイド整備済み。最終レビューと残課題の扱いは未決定。親 Issue: #5。統合 PR: #13（draft）。共通仕様: [api-compatibility.md](api-compatibility.md)。
 
 | 段階 | 対応 | 状況 |
 | --- | --- | --- |
@@ -34,6 +34,6 @@
 - 残る引数範囲、エラー分類、非推奨警告、フォントの最小保証文字集合、同期・排他制御、メモリ不足時の動作と性能を確認する。
 - 最終版の BasicOps / MovingIcons の目視・タッチ操作、透過付き変形などの追加実機検証を行う。MovingIcons の実装整合化自体は対象外。
 - 4 件の実機専用テスト、SHARP Brain の buffered RGB565 実機、Pi 4、未検証の framebuffer 形式・転送経路を区別して記録する。回転 0〜7 の画像転送はホストで検証済みだが、実機の目視確認は 0、1 の範囲に限る。
-- AtomLGFX の ESP32 共通描画サンプルは実機確認済み。個別 API・回帰・旧バッチ再生成は AtomLGFX 側で継続する。
+- AtomLGFX 側では ESP32-S3 の共通描画、既存デモ6種の実行回帰、契約テスト、目視 A〜F、既知の標準ライブラリ互換性対策が完了した（[PR #25](https://github.com/piyopiyoex/atomlgfx/pull/25)）。旧バッチ移行実例・全仕様の適合性は別途確認する。
 
 関連: [Phase 1](worklog/2026-12-10-api-alignment-phase1.md)、[Phase 2](worklog/2026-12-10-api-alignment-phase2.md)、[Phase 3](worklog/2026-12-10-api-alignment-phase3.md)、[Phase 4](worklog/2026-12-10-api-alignment-phase4.md)。旧 PR #10〜#12 は #13 に統合済み。各フェーズの完了条件は親 Issue に従う。
