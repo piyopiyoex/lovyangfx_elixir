@@ -35,7 +35,7 @@ defmodule LovyanGFX do
 
   @doc "Initialize the display explicitly; repeated initialization returns an error."
   def init(opts \\ []) do
-    case LovyanGFX.Options.normalize_display(opts) do
+    case normalize_init_options(opts) do
       {:ok, normalized} ->
         case LovyanGFX.Backend.impl().start(normalized) do
           :already_started -> {:error, :already_initialized}
@@ -96,6 +96,18 @@ defmodule LovyanGFX do
     do: render([{:set_rotation, rotation}], display: false)
 
   def set_rotation(rotation), do: {:error, {:invalid_rotation, rotation}}
+
+  defp normalize_init_options(opts) when is_list(opts) do
+    allowed = [:width, :height, :framebuffer, :framebuffer_mode, :swap_bytes, :output_rotation]
+
+    if Keyword.keyword?(opts) and Enum.all?(Keyword.keys(opts), &(&1 in allowed)) do
+      LovyanGFX.Options.normalize_display(opts)
+    else
+      {:error, :invalid_options}
+    end
+  end
+
+  defp normalize_init_options(_opts), do: {:error, :invalid_options}
 
   defp render_options(opts) when is_list(opts) do
     if Keyword.keyword?(opts) and Keyword.keys(opts) in [[], [:display]] do
