@@ -22,6 +22,7 @@
 #include <string>
 #include <vector>
 #include <memory>
+#include <new>
 #include <unordered_map>
 
 #include <fcntl.h>
@@ -540,7 +541,10 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
       *error_reason = "invalid_create_sprite_depth";
       return false;
     }
-    if (w <= 0 || h <= 0) {
+    const bool numeric = sprite_name.compare(0, 2, "i:") == 0;
+    if (numeric && arity == 4) depth = 16;
+    if (w <= 0 || h <= 0 || (numeric && (w > 32767 || h > 32767)) ||
+        (depth != 1 && depth != 2 && depth != 4 && depth != 8 && depth != 16 && depth != 24)) {
       *error_reason = "invalid_sprite_size";
       return false;
     }
@@ -552,10 +556,11 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
 
     std::unique_ptr<LGFX_Sprite> sprite;
     if (g_framebuffer_mode == FramebufferMode::Direct) {
-      sprite = std::make_unique<LGFX_Sprite>(g_lcd.get());
+      sprite.reset(new (std::nothrow) LGFX_Sprite(g_lcd.get()));
     } else {
-      sprite = std::make_unique<LGFX_Sprite>();
+      sprite.reset(new (std::nothrow) LGFX_Sprite());
     }
+    if (!sprite) { *error_reason = "out_of_memory"; return false; }
     sprite->setColorDepth(depth);
     if (!sprite->createSprite(w, h)) {
       *error_reason = "out_of_memory";
@@ -775,12 +780,31 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
       return false;
     }
 
-    size_t expected_size = static_cast<size_t>(w) * static_cast<size_t>(h) * 2U;
-    if (w <= 0 || h <= 0 || image_binary.size != expected_size) {
+    const uint64_t expected_size = w > 0 && h > 0 ? uint64_t(w) * uint64_t(h) * 2u : 0u;
+    if (w <= 0 || h <= 0 || image_binary.size != expected_size ||
+        (op == "push_rgb565" && (w > 32767 || h > 32767 ||
+         x < -32768 || x > 32767 || y < -32768 || y > 32767))) {
       *error_reason = "invalid_rgb565_image_size";
       return false;
     }
 
+    if (op == "push_rgb565") {
+      // The common format is LE RGB565 regardless of legacy swapBytes settings.
+      std::unique_ptr<lgfx::rgb565_t[]> rowbuf(new (std::nothrow) lgfx::rgb565_t[w]);
+      if (!rowbuf) { *error_reason = "out_of_memory"; return false; }
+      for (int row = 0; row < h; ++row) {
+        for (int col = 0; col < w; ++col) {
+          const size_t i = (size_t(row) * w + col) * 2u;
+          rowbuf[col] = lgfx::rgb565_t(uint16_t(image_binary.data[i]) |
+                                      (uint16_t(image_binary.data[i + 1]) << 8));
+        }
+        target->pushImage(x, y + row, w, 1, rowbuf.get());
+        target->waitDMA();
+      }
+      return true;
+    }
+
+    // Preserve the older push_image byte-swap behavior.
     size_t pixel_count = static_cast<size_t>(w) * static_cast<size_t>(h);
     std::vector<uint16_t> pixels(pixel_count);
     for (size_t i = 0; i < pixel_count; ++i) {
