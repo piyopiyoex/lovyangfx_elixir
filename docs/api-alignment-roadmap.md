@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Phase 1 | 色・datum の基準確定、修正、適合テスト | 初期実装済み、未実行・実機未検証 |
 | Phase 2 | facade、操作名、初期化・終了、戻り値、エラー・旧 API 移行 | 初期実装済み、未実行・実機未検証。一部移行・エラー契約は残作業 |
-| Phase 3 | :screen、スプライト ID、転送先、画面反映 | 未実装 |
+| Phase 3 | :screen、スプライト ID、転送先、画面反映 | 初期実装済み、未実行・実機未検証。生成・削除の共通化は Phase 4 |
 | Phase 4 | フォント、sprite lifecycle、画像転送、pivot・zoom | 未実装 |
 | Phase 5 | 共通サンプル、適合性、実機、移行ガイド | 一部テストと仕様書を先行 |
 
@@ -20,6 +20,6 @@
 
 ## 残作業
 
-Phase 2 の初期実装は [作業記録](worklog/2026-12-10-api-alignment-phase2.md) を参照する。次は Phase 3 のスプライトと描画契約を実装する。旧 AtomLGFX のハンドル付き arity との衝突、Native / Null backend の初期化状態、close、同期・排他制御、既存利用者の移行に注意する。各フェーズの完了条件は親 Issue に従う。MovingIcons は対象外。
+Phase 2 の初期実装は [作業記録](worklog/2026-12-10-api-alignment-phase2.md) を参照する。Phase 3 は [作業記録](worklog/2026-12-10-api-alignment-phase3.md) を参照する。次は Phase 4 の共通描画機能・生成削除 API を実装する。旧 AtomLGFX のハンドル付き arity との衝突、Native / Null backend の初期化状態、close、同期・排他制御、既存利用者の移行に注意する。各フェーズの完了条件は親 Issue に従う。MovingIcons は対象外。
 
 ホストの Elixir/Mix が利用できないため、実行テストは未実施。実機で文字基準位置12種と名前付き色を表示し、色と配置、旧バッチ再生成、ドライバー固有の挙動を確認する。
