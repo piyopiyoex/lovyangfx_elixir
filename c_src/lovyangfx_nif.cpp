@@ -581,7 +581,8 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
     }
     LGFX_Sprite* sprite = sprite_by_name(sprite_name);
     if (sprite == nullptr) { *error_reason = "unknown_sprite"; return false; }
-    LovyanGFX* target = screen_target();
+    LovyanGFX* target = current_render_target();
+    if (target == sprite) { *error_reason = "invalid_sprite_transfer"; return false; }
     if (target == nullptr) { *error_reason = "display_not_initialized"; return false; }
     // Same pixel-format mismatch as MovingIcons on direct 32-bit fbdev.
     if (g_framebuffer_mode != FramebufferMode::Direct ||
@@ -599,7 +600,8 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
     }
     LGFX_Sprite* sprite = sprite_by_name(sprite_name);
     if (sprite == nullptr) { *error_reason = "unknown_sprite"; return false; }
-    LovyanGFX* target = screen_target();
+    LovyanGFX* target = current_render_target();
+    if (target == sprite) { *error_reason = "invalid_sprite_transfer"; return false; }
     if (target == nullptr) { *error_reason = "display_not_initialized"; return false; }
     sprite->pushSprite(target, x, y, rgb565_color(color));
     return true;
@@ -616,13 +618,15 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
     if (sprite == nullptr) { *error_reason = "unknown_sprite"; return false; }
     if (arity == 8) {
       if (!get_color(env, tuple[7], &color)) { *error_reason = "invalid_key_color"; return false; }
-      LovyanGFX* target = screen_target();
+      LovyanGFX* target = current_render_target();
+      if (target == sprite) { *error_reason = "invalid_sprite_transfer"; return false; }
       if (target == nullptr) { *error_reason = "display_not_initialized"; return false; }
       sprite->pushRotateZoom(target, static_cast<float>(dst_x), static_cast<float>(dst_y),
                              static_cast<float>(angle), static_cast<float>(zoom_x),
                              static_cast<float>(zoom_y), rgb565_color(color));
     } else {
-      LovyanGFX* target = screen_target();
+      LovyanGFX* target = current_render_target();
+      if (target == sprite) { *error_reason = "invalid_sprite_transfer"; return false; }
       if (target == nullptr) { *error_reason = "display_not_initialized"; return false; }
       sprite->pushRotateZoom(target, static_cast<float>(dst_x), static_cast<float>(dst_y),
                              static_cast<float>(angle), static_cast<float>(zoom_x), static_cast<float>(zoom_y));
@@ -634,6 +638,25 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
   if (target == nullptr) {
     *error_reason = "unknown_target";
     return false;
+  }
+
+  if (op == "set_swap_bytes" && arity == 2) {
+    std::string enabled;
+    if (!get_atom_string(env, tuple[1], enabled) || (enabled != "true" && enabled != "false")) {
+      *error_reason = "invalid_swap_bytes";
+      return false;
+    }
+    target->setSwapBytes(enabled == "true");
+    return true;
+  }
+
+  if (op == "set_pivot" && arity == 3) {
+    if (!get_double_arg(env, tuple[1], &dst_x) || !get_double_arg(env, tuple[2], &dst_y)) {
+      *error_reason = "invalid_pivot";
+      return false;
+    }
+    target->setPivot(static_cast<float>(dst_x), static_cast<float>(dst_y));
+    return true;
   }
 
   if ((op == "fill_screen" || op == "clear") && arity == 2) {
@@ -1296,7 +1319,9 @@ static ERL_NIF_TERM start_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[
 }
 
 static ERL_NIF_TERM render_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[]) {
-  if (argc != 1) return enif_make_badarg(env);
+  bool display = true;
+  if (argc != 1 && argc != 2) return enif_make_badarg(env);
+  if (argc == 2 && !parse_bool(env, argv[1], &display)) return enif_make_badarg(env);
   if (g_moving_icons_running.load()) return error(env, "moving_icons_running");
 
   std::lock_guard<std::mutex> lk(g_lcd_mtx);
@@ -1321,7 +1346,7 @@ static ERL_NIF_TERM render_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv
   }
   target->endWrite();
 
-  if (!present_frame()) return error(env, "display_failed");
+  if (display && !present_frame()) return error(env, "display_failed");
 
   return ok(env);
 }
@@ -1429,6 +1454,7 @@ static ErlNifFunc nif_funcs[] = {
   {"start", 5, start_nif},
   {"start", 6, start_nif},
   {"render", 1, render_nif, ERL_NIF_DIRTY_JOB_CPU_BOUND},
+  {"render", 2, render_nif, ERL_NIF_DIRTY_JOB_CPU_BOUND},
   {"width", 0, width_nif},
   {"height", 0, height_nif},
   {"rotation", 0, rotation_nif},
