@@ -164,4 +164,4 @@ just check
 
 [Quickstart](https://github.com/piyopiyoex/lovyangfx_elixir/tree/main/examples/nerves_rpi3) の対応 firmware を構築・OTA した専用機器で、SSH の IEx から `SampleApp.common_drawing()` を実行します。前のデモは停止されます。`SampleApp.basic_ops()` / `SampleApp.moving_icons()` で既存デモに戻せます。
 
-2026-12-10 時点で Quickstart 24 件成功、Pi 3 の共通描画サンプルを目視確認済みです。Phase 1〜4 のライブラリテストは60件成功・4件除外でした。Pi 4、SHARP Brain、最終版の既存デモのタッチ・目視品質は別途確認します。
+2026-12-10 時点でライブラリ61件、Quickstart 24件成功、失敗0件、実機専用4件除外です。Pi 3 の共通描画サンプル・既存デモの目視と IEx 切替を確認しました。数値引数の事前検証修正後の firmware 実機再検証、Pi 4、SHARP Brain は未実施です。
