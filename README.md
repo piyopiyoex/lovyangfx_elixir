@@ -353,7 +353,7 @@ alias LovyanGFX, as: LGFX
 :ok = LGFX.close()
 ```
 
-opts は環境固有の設定です。共通仕様・対応状況は [共通 API 仕様](docs/api-compatibility.md) と [ロードマップ](docs/api-alignment-roadmap.md) を参照してください。現時点で全共通機能を実装済みではありません。実機検証前の変更です。
+opts は環境固有の設定です。共通仕様・対応状況は [共通 API 仕様](https://github.com/piyopiyoex/lovyangfx_elixir/blob/main/docs/api-compatibility.md) と [ロードマップ](https://github.com/piyopiyoex/lovyangfx_elixir/blob/main/docs/api-alignment-roadmap.md) を参照してください。現時点で全共通機能を実装済みではありません。実機検証前の変更です。
 
 ### 共通のスプライト・フォント・RGB565 画像（Phase 4、実機未検証）
 
@@ -377,4 +377,4 @@ pixels = LovyanGFX.Color.pixels_le([0xF800, 0x07E0])
 ])
 ```
 
-詳細は [共通仕様](docs/api-compatibility.md) を参照してください。旧 push_sprite_with_key_color は移行用の表記です。新規コードは push_sprite の末尾に透過キーを指定してください。
+詳細は [共通仕様](https://github.com/piyopiyoex/lovyangfx_elixir/blob/main/docs/api-compatibility.md) を参照してください。旧 push_sprite_with_key_color は移行用の表記です。新規コードは push_sprite の末尾に透過キーを指定してください。

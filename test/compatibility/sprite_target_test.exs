@@ -56,25 +56,30 @@ defmodule LovyanGFX.Compatibility.SpriteTargetTest do
   end
 
   test "numeric IDs and named extensions are independent" do
-    assert :ok = LovyanGFX.render([
-      {:create_sprite, 1, 2, 2, 16},
-      {:create_sprite, "1", 2, 2, 16},
-      {:create_sprite, "i:1", 2, 2, 16}
-    ], display: false)
+    assert :ok =
+             LovyanGFX.render(
+               [
+                 {:create_sprite, 1, 2, 2, 16},
+                 {:create_sprite, "1", 2, 2, 16},
+                 {:create_sprite, "i:1", 2, 2, 16}
+               ],
+               display: false
+             )
 
     assert map_size(NullBackend.state().sprites) == 3
 
     assert LovyanGFX.render([{:create_sprite, :"1", 2, 2, 16}]) ==
              {:error, {:sprite_already_exists, :"1"}}
 
-    assert :ok = LovyanGFX.render([
-      {:target, "1"},
-      {:push_sprite, 1, 0, 0, :black},
-      {:target, 1},
-      {:push_sprite, :"1", 0, 0},
-      {:target, :screen},
-      {:push_sprite, "i:1", 0, 0}
-    ])
+    assert :ok =
+             LovyanGFX.render([
+               {:target, "1"},
+               {:push_sprite, 1, 0, 0, :black},
+               {:target, 1},
+               {:push_sprite, :"1", 0, 0},
+               {:target, :screen},
+               {:push_sprite, "i:1", 0, 0}
+             ])
   end
 
   test "missing resources fail fast and keep successful prefix without automatic presentation" do

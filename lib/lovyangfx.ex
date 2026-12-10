@@ -131,17 +131,21 @@ defmodule LovyanGFX do
   defp normalize_commands(commands) when is_list(commands),
     do: normalize_commands(commands, [])
 
-  defp normalize_commands(commands), do: {:error, {:invalid_commands, commands}}
-
   defp normalize_commands([], acc), do: {:ok, Enum.reverse(acc)}
 
   defp normalize_commands([command | rest], acc) do
     case LovyanGFX.Command.normalize([command]) do
-      {:ok, [normalized]} -> normalize_commands(rest, [normalized | acc])
-      {:error, {kind, _}} = error when kind in [:invalid_color, :invalid_font, :invalid_text_datum] ->
+      {:ok, [normalized]} ->
+        normalize_commands(rest, [normalized | acc])
+
+      {:error, {kind, _}} = error
+      when kind in [:invalid_color, :invalid_font, :invalid_text_datum] ->
         error
-      {:error, {:invalid_sprite_name, id}} when is_tuple(command) and elem(command, 0) == :target ->
+
+      {:error, {:invalid_sprite_name, id}}
+      when is_tuple(command) and elem(command, 0) == :target ->
         {:error, {:invalid_target, id}}
+
       {:error, _} ->
         {:error, {:invalid_command, command}}
     end
@@ -157,9 +161,15 @@ defmodule LovyanGFX do
        do: error
 
   defp normalize_result({:error, {kind, _}} = error)
-       when kind in [:unsupported_operation, :sprite_not_found, :sprite_already_exists,
-                     :sprite_in_use, :invalid_sprite_transfer],
+       when kind in [
+              :unsupported_operation,
+              :sprite_not_found,
+              :sprite_already_exists,
+              :sprite_in_use,
+              :invalid_sprite_transfer
+            ],
        do: error
+
   defp normalize_result({:error, :display_not_initialized}), do: {:error, :not_initialized}
   defp normalize_result({:error, :moving_icons_running}), do: {:error, :resource_busy}
   defp normalize_result({:error, reason}), do: {:error, {:native_error, reason}}

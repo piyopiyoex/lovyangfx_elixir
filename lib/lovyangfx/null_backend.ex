@@ -64,7 +64,9 @@ defmodule LovyanGFX.NullBackend do
   end
 
   defp execute_commands([], current, _target, auto_display?) do
-    state = if auto_display?, do: %{current | presentations: current.presentations + 1}, else: current
+    state =
+      if auto_display?, do: %{current | presentations: current.presentations + 1}, else: current
+
     update_state(state)
     :ok
   end
@@ -73,7 +75,13 @@ defmodule LovyanGFX.NullBackend do
     case execute_command(command, current, target) do
       {:ok, next, next_target} ->
         next = %{next | commands: next.commands ++ [command]}
-        execute_commands(rest, next, next_target, auto_display? and (rest != [] or command != {:display}))
+
+        execute_commands(
+          rest,
+          next,
+          next_target,
+          auto_display? and (rest != [] or command != {:display})
+        )
 
       {:error, _} = error ->
         # Record the successful prefix. No rollback and no automatic presentation.
@@ -157,9 +165,11 @@ defmodule LovyanGFX.NullBackend do
     do: {:ok, %{state | text_style: Map.put(state.text_style, key, value)}, :screen}
 
   defp update_text_style(state, target, key, value) do
-    sprites = Map.update!(state.sprites, target, fn sprite ->
-      Map.update!(sprite, :text_style, &Map.put(&1, key, value))
-    end)
+    sprites =
+      Map.update!(state.sprites, target, fn sprite ->
+        Map.update!(sprite, :text_style, &Map.put(&1, key, value))
+      end)
+
     {:ok, %{state | sprites: sprites}, target}
   end
 
@@ -167,10 +177,21 @@ defmodule LovyanGFX.NullBackend do
     key = LovyanGFX.SpriteTarget.key(id)
 
     cond do
-      key in [:screen, :invalid] -> {:error, {:invalid_target, id}}
-      Map.has_key?(state.sprites, key) -> {:error, {:sprite_already_exists, id}}
+      key in [:screen, :invalid] ->
+        {:error, {:invalid_target, id}}
+
+      Map.has_key?(state.sprites, key) ->
+        {:error, {:sprite_already_exists, id}}
+
       true ->
-        sprite = %{width: w, height: h, depth: depth, rotation: 0, text_style: %{font: :ascii, size: {1, 1}}}
+        sprite = %{
+          width: w,
+          height: h,
+          depth: depth,
+          rotation: 0,
+          text_style: %{font: :ascii, size: {1, 1}}
+        }
+
         {:ok, %{state | sprites: Map.put(state.sprites, key, sprite)}, target}
     end
   end

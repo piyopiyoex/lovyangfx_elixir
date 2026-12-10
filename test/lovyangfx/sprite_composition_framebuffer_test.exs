@@ -37,7 +37,9 @@ defmodule LovyanGFX.SpriteCompositionFramebufferTest do
   :ok = LovyanGFX.close()
   """
 
-  test "composes sprites on the selected target, clips and presents only successful batches", %{tmp_dir: tmp_dir} do
+  test "composes sprites on the selected target, clips and presents only successful batches", %{
+    tmp_dir: tmp_dir
+  } do
     shim = Path.join(tmp_dir, "framebuffer_ioctl.so")
     source = Path.expand("../support/framebuffer_ioctl.c", __DIR__)
     {output, status} = System.cmd("cc", ["-shared", "-fPIC", source, "-ldl", "-o", shim])
@@ -48,15 +50,18 @@ defmodule LovyanGFX.SpriteCompositionFramebufferTest do
     padding = fn count -> :binary.copy(<<0xA5>>, count) end
     File.write!(path, padding.(44))
 
-    {output, status} = System.cmd("elixir", ["-pa", ebin, "-e", @render_frame, "--", path],
-      env: [{"LD_PRELOAD", shim}, {"LOVYANGFX_TEST_FRAMEBUFFER", path}],
-      stderr_to_stdout: true)
+    {output, status} =
+      System.cmd("elixir", ["-pa", ebin, "-e", @render_frame, "--", path],
+        env: [{"LD_PRELOAD", shim}, {"LOVYANGFX_TEST_FRAMEBUFFER", path}],
+        stderr_to_stdout: true
+      )
 
     assert status == 0, output
 
     # Same offsets, stride and default byte order as BufferedFramebufferTest.
     assert File.read!(path) ==
-             padding.(13) <> <<0xF800::big-16, 0x001F::big-16, 0::big-16>> <>
-             padding.(5) <> <<0::big-16, 0::big-16, 0xF800::big-16>> <> padding.(14)
+             padding.(13) <>
+               <<0xF800::big-16, 0x001F::big-16, 0::big-16>> <>
+               padding.(5) <> <<0::big-16, 0::big-16, 0xF800::big-16>> <> padding.(14)
   end
 end

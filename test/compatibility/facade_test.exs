@@ -22,11 +22,17 @@ defmodule LovyanGFX.Compatibility.FacadeTest do
   test "common facade rejects invalid options and command input before native execution" do
     assert LovyanGFX.init(%{}) == {:error, {:invalid_options, %{}}}
     assert LovyanGFX.render(:invalid) == {:error, {:invalid_commands, :invalid}}
-    assert LovyanGFX.render([], display: :invalid) == {:error, {:invalid_options, [display: :invalid]}}
+
+    assert LovyanGFX.render([], display: :invalid) ==
+             {:error, {:invalid_options, [display: :invalid]}}
+
     assert LovyanGFX.render([], unknown: true) == {:error, {:invalid_options, [unknown: true]}}
     assert LovyanGFX.render([{:fill_screen, :unknown}]) == {:error, {:invalid_color, :unknown}}
     assert LovyanGFX.render([{:set_text_datum, 5}]) == {:error, {:invalid_text_datum, 5}}
-    assert LovyanGFX.render([{:unknown_command}]) == {:error, {:invalid_command, {:unknown_command}}}
+
+    assert LovyanGFX.render([{:unknown_command}]) ==
+             {:error, {:invalid_command, {:unknown_command}}}
+
     assert LovyanGFX.set_rotation(8) == {:error, {:invalid_rotation, 8}}
     assert LovyanGFX.Font.normalize(:ascii) == {:ok, :ascii}
     assert LovyanGFX.Font.normalize(:jp) == {:ok, :jp}

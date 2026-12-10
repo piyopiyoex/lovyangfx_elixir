@@ -76,7 +76,8 @@ defmodule LovyanGFX.Command do
 
   defp normalize_command({:push_rgb565, x, y, width, height, rgb565_binary})
        when is_integer(x) and x in -32768..32767 and is_integer(y) and y in -32768..32767 and
-              is_integer(width) and width in 1..32767 and is_integer(height) and height in 1..32767 do
+              is_integer(width) and width in 1..32767 and is_integer(height) and
+              height in 1..32767 do
     normalize_rgb565_image(:push_rgb565, x, y, width, height, rgb565_binary)
   end
 

@@ -190,9 +190,10 @@ defmodule SampleAppTest do
   end
 
   test "invalid display options are returned rather than crashing the example" do
-    Application.put_env(:sample_app, :display, width: 0, height: 480, framebuffer: "/dev/fb0")
+    opts = [width: 0, height: 480, framebuffer: "/dev/fb0"]
+    Application.put_env(:sample_app, :display, opts)
 
-    assert {:error, {:invalid_option, :width, 0}} = SampleApp.moving_icons()
+    assert {:error, {:invalid_options, ^opts}} = SampleApp.moving_icons()
     assert Process.alive?(Process.whereis(SampleApp))
   end
 end

@@ -119,7 +119,8 @@ defmodule SampleApp do
            with :ok <- validate_scene(demo, display),
                 :ok <- wait_for_framebuffer(display),
                 :ok <- prepare_console(),
-                status when status in [:ok, :already_started] <- LovyanGFX.start(display),
+                status when status in [:ok, {:error, :already_initialized}] <-
+                  LovyanGFX.init(display),
                 :ok <- check_dimensions(display) do
              :ok
            end

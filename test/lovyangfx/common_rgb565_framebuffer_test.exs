@@ -26,7 +26,9 @@ defmodule LovyanGFX.CommonRgb565FramebufferTest do
   :ok = LovyanGFX.close()
   """
 
-  test "LE RGB565 images and nonblack transparency are independent of framebuffer byte order", %{tmp_dir: tmp_dir} do
+  test "LE RGB565 images and nonblack transparency are independent of framebuffer byte order", %{
+    tmp_dir: tmp_dir
+  } do
     shim = Path.join(tmp_dir, "framebuffer_ioctl.so")
     source = Path.expand("../support/framebuffer_ioctl.c", __DIR__)
     {output, status} = System.cmd("cc", ["-shared", "-fPIC", source, "-ldl", "-o", shim])
@@ -38,9 +40,13 @@ defmodule LovyanGFX.CommonRgb565FramebufferTest do
 
     for swap <- [false, true] do
       File.write!(path, padding.(44))
-      {output, status} = System.cmd("elixir", ["-pa", ebin, "-e", @render_frame, "--", path, to_string(swap)],
-        env: [{"LD_PRELOAD", shim}, {"LOVYANGFX_TEST_FRAMEBUFFER", path}],
-        stderr_to_stdout: true)
+
+      {output, status} =
+        System.cmd("elixir", ["-pa", ebin, "-e", @render_frame, "--", path, to_string(swap)],
+          env: [{"LD_PRELOAD", shim}, {"LOVYANGFX_TEST_FRAMEBUFFER", path}],
+          stderr_to_stdout: true
+        )
+
       assert status == 0, output
 
       <<first::binary-size(6), second::binary-size(6)>> =

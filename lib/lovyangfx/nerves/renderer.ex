@@ -26,11 +26,11 @@ defmodule LovyanGFX.Nerves.Renderer do
 
   @impl true
   def handle_continue(:start_render, %{opts: opts} = state) do
-    case LovyanGFX.start(opts) do
+    case LovyanGFX.init(Keyword.delete(opts, :name)) do
       :ok ->
         Logger.info("LovyanGFX renderer initialized")
 
-      :already_started ->
+      {:error, :already_initialized} ->
         Logger.warning("LovyanGFX renderer was already initialized")
 
       other ->

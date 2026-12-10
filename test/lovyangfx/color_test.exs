@@ -18,7 +18,9 @@ defmodule LovyanGFX.ColorTest do
 
   test "normalize/1 rejects invalid values" do
     assert {:error, {:invalid_color, :infrared}} = LovyanGFX.Color.normalize(:infrared)
-    assert {:error, {:invalid_color, {:rgb, 300, 0, 0}}} = LovyanGFX.Color.normalize({:rgb, 300, 0, 0})
+
+    assert {:error, {:invalid_color, {:rgb, 300, 0, 0}}} =
+             LovyanGFX.Color.normalize({:rgb, 300, 0, 0})
 
     assert {:error, {:invalid_color, {:rgb565, 0x1_0000}}} =
              LovyanGFX.Color.normalize({:rgb565, 0x1_0000})
