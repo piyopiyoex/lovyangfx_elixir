@@ -73,7 +73,7 @@ defmodule LovyanGFX.NullBackendTest do
     Application.put_env(:lovyangfx_elixir, :backend, LovyanGFX.NullBackend)
 
     try do
-      assert :ok = LovyanGFX.start(width: 320, height: 240, framebuffer: "/tmp/fb0")
+      assert :ok = LovyanGFX.init(width: 320, height: 240, framebuffer: "/tmp/fb0")
 
       assert :ok =
                LovyanGFX.render([

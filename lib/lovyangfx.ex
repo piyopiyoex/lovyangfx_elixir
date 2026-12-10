@@ -166,7 +166,9 @@ defmodule LovyanGFX do
               :sprite_not_found,
               :sprite_already_exists,
               :sprite_in_use,
-              :invalid_sprite_transfer
+              :invalid_sprite_transfer,
+              :unsupported_font,
+              :native_error
             ],
        do: error
 

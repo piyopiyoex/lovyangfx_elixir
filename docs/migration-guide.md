@@ -32,6 +32,13 @@ SHARP Brain などの `framebuffer_mode: :buffered_rgb565`、`swap_bytes`、`out
 
 独自 backend は `close/0` と自動反映抑止を扱う `render/2` を実装し、初期化・回転・エラーの契約を確認してください。NullBackend は命令と状態を記録するだけで、物理描画の検証ではありません。
 
+
+### 旧 API の扱い
+
+- `start/0,1` と `Color.rgb565/3` はコンパイル時の非推奨警告を維持する。`init/0,1` と `Color.color565/3` を使用する。旧 API の戻り値を検証する回帰テストは残す。
+- `push_sprite_with_key_color`、旧フォント名などは移行用の互換形式として維持する。新規共通コードは `push_sprite` の透過キー付き形式、`:ascii` / `:jp` を使用する。
+- 名前付きスプライト、画像ファイル描画、framebuffer 固有設定、ネイティブ MovingIcons は固有 API として維持する。
+
 ## 共通 API の使い方
 
 新規の基本描画はトップレベルの facade を利用します。機器固有の初期化設定とライブラリの alias を分離すれば、描画命令列を共用できます。画面は一つの描画責任者が管理し、デモや別プロセスとの同時描画を避けてください。

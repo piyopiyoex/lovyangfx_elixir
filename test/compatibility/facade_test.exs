@@ -112,4 +112,33 @@ defmodule LovyanGFX.Compatibility.FacadeTest do
     assert {:error, _} = LovyanGFX.render([clear, :invalid])
     assert NullBackend.state() == before
   end
+
+  test "formats shared error reasons without losing the legacy fallback" do
+    for {reason, expected} <- [
+          {:not_initialized, "display is not initialized"},
+          {:already_initialized, "display is already initialized"},
+          {:resource_busy, "resource is busy"},
+          {:out_of_memory, "out of memory"},
+          {{:invalid_commands, 42}, "invalid commands 42"},
+          {{:invalid_command, 42}, "invalid command 42"},
+          {{:invalid_options, 42}, "invalid options 42"},
+          {{:invalid_color, 42}, "invalid color 42"},
+          {{:invalid_font, 42}, "invalid font 42"},
+          {{:invalid_text_datum, 42}, "invalid text datum 42"},
+          {{:invalid_target, 42}, "invalid target 42"},
+          {{:invalid_rotation, 42}, "invalid rotation 42"},
+          {{:sprite_not_found, 42}, "sprite not found 42"},
+          {{:sprite_already_exists, 42}, "sprite already exists 42"},
+          {{:sprite_in_use, 42}, "sprite is in use 42"},
+          {{:invalid_sprite_transfer, 42}, "invalid sprite transfer 42"},
+          {{:unsupported_font, 42}, "unsupported font 42"},
+          {{:unsupported_operation, 42}, "unsupported operation 42"},
+          {{:native_error, :unknown}, "native error: :unknown"},
+          {{:command_failed, 0, :push_sprite, {:sprite_not_found, 42}},
+           "command 0 :push_sprite failed: sprite not found 42"},
+          {:unknown, ":unknown"}
+        ] do
+      assert LovyanGFX.Errors.format_error(reason) == expected
+    end
+  end
 end

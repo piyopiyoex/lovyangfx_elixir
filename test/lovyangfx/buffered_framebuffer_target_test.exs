@@ -13,7 +13,7 @@ defmodule LovyanGFX.BufferedFramebufferTargetTest do
 
   test "renders and presents a buffered RGB565 frame" do
     assert File.exists?(@opts[:framebuffer])
-    assert LovyanGFX.start(@opts) in [:ok, :already_started]
+    assert LovyanGFX.init(@opts) in [:ok, {:error, :already_initialized}]
     assert LovyanGFX.width() == 854
     assert LovyanGFX.height() == 480
 
@@ -42,7 +42,7 @@ defmodule LovyanGFX.BufferedFramebufferTargetTest do
   end
 
   test "preserves normalized RGB565 colors at the native boundary" do
-    assert LovyanGFX.start(@opts) in [:ok, :already_started]
+    assert LovyanGFX.init(@opts) in [:ok, {:error, :already_initialized}]
     assert :ok = LovyanGFX.render([{:fill_screen, {:rgb888, 0x00182F}}])
 
     assert {:ok, framebuffer} = File.open(@opts[:framebuffer], [:read, :binary, :raw])
