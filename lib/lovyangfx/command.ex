@@ -17,14 +17,14 @@ defmodule LovyanGFX.Command do
   defp normalize_command({:fill_screen, color}), do: normalize_colored_1(:fill_screen, color)
 
   defp normalize_command({:draw_pixel, x, y, color}) do
-    with :ok <- validate_ints([x, y]),
+    with :ok <- validate_common_coords([x, y]),
          {:ok, rgb565} <- LovyanGFX.Color.normalize(color) do
       {:ok, {:draw_pixel, x, y, rgb565}}
     end
   end
 
   defp normalize_command({:draw_line, x0, y0, x1, y1, color}) do
-    with :ok <- validate_ints([x0, y0, x1, y1]),
+    with :ok <- validate_common_coords([x0, y0, x1, y1]),
          {:ok, rgb565} <- LovyanGFX.Color.normalize(color) do
       {:ok, {:draw_line, x0, y0, x1, y1, rgb565}}
     end
@@ -263,13 +263,14 @@ defmodule LovyanGFX.Command do
   end
 
   defp normalize_command({:set_cursor, x, y}) do
-    with :ok <- validate_ints([x, y]) do
+    with :ok <- validate_common_coords([x, y]) do
       {:ok, {:set_cursor, x, y}}
     end
   end
 
   defp normalize_command({:draw_string, text, x, y}) when is_binary(text) do
-    with :ok <- validate_ints([x, y]) do
+    with :ok <- validate_common_coords([x, y]),
+         :ok <- validate_common_text(text, false) do
       {:ok, {:draw_string, text, x, y}}
     end
   end
@@ -309,8 +310,14 @@ defmodule LovyanGFX.Command do
     end
   end
 
-  defp normalize_command({:print, text}) when is_binary(text), do: {:ok, {:print, text}}
-  defp normalize_command({:println, text}) when is_binary(text), do: {:ok, {:println, text}}
+  defp normalize_command({:print, text}) when is_binary(text) do
+    with :ok <- validate_common_text(text, true), do: {:ok, {:print, text}}
+  end
+
+  defp normalize_command({:println, text}) when is_binary(text) do
+    with :ok <- validate_common_text(text, true), do: {:ok, {:println, text}}
+  end
+
   defp normalize_command(:display), do: {:ok, {:display}}
   defp normalize_command({:display}), do: {:ok, {:display}}
 
@@ -323,28 +330,31 @@ defmodule LovyanGFX.Command do
   end
 
   defp normalize_colored_4(operation, x, y, size, color) do
-    with :ok <- validate_ints([x, y, size]),
+    with :ok <- validate_common_coords([x, y]),
+         :ok <- validate_common_extents([size]),
          {:ok, rgb565} <- LovyanGFX.Color.normalize(color) do
       {:ok, {operation, x, y, size, rgb565}}
     end
   end
 
   defp normalize_colored_5(operation, x, y, width, height, color) do
-    with :ok <- validate_ints([x, y, width, height]),
+    with :ok <- validate_common_coords([x, y]),
+         :ok <- validate_common_extents([width, height]),
          {:ok, rgb565} <- LovyanGFX.Color.normalize(color) do
       {:ok, {operation, x, y, width, height, rgb565}}
     end
   end
 
   defp normalize_colored_6(operation, x, y, width, height, radius, color) do
-    with :ok <- validate_ints([x, y, width, height, radius]),
+    with :ok <- validate_common_coords([x, y]),
+         :ok <- validate_common_extents([width, height, radius]),
          {:ok, rgb565} <- LovyanGFX.Color.normalize(color) do
       {:ok, {operation, x, y, width, height, radius, rgb565}}
     end
   end
 
   defp normalize_triangle(operation, x0, y0, x1, y1, x2, y2, color) do
-    with :ok <- validate_ints([x0, y0, x1, y1, x2, y2]),
+    with :ok <- validate_common_coords([x0, y0, x1, y1, x2, y2]),
          {:ok, rgb565} <- LovyanGFX.Color.normalize(color) do
       {:ok, {operation, x0, y0, x1, y1, x2, y2, rgb565}}
     end
@@ -434,6 +444,27 @@ defmodule LovyanGFX.Command do
         true -> nil
       end
     end)
+  end
+
+  defp validate_common_coords(values) do
+    if Enum.all?(values, &(is_integer(&1) and &1 in -32768..32767)),
+      do: :ok,
+      else: {:error, :invalid_coordinate}
+  end
+
+  defp validate_common_extents(values) do
+    if Enum.all?(values, &(is_integer(&1) and &1 in 1..65535)),
+      do: :ok,
+      else: {:error, :invalid_extent}
+  end
+
+  defp validate_common_text(text, allow_empty?) do
+    if is_binary(text) and (allow_empty? or byte_size(text) > 0) and
+         byte_size(text) <= 65535 and :binary.match(text, <<0>>) == :nomatch do
+      :ok
+    else
+      {:error, :invalid_text}
+    end
   end
 
   defp validate_non_negative_int(value) when is_integer(value) and value >= 0, do: :ok

@@ -86,4 +86,53 @@ defmodule LovyanGFX.Compatibility.DrawingFeaturesTest do
     assert state.presentations == 0
     assert NullBackend.state().sprites == %{}
   end
+
+  test "common primitive and text input ranges are enforced before drawing" do
+    before = NullBackend.state()
+
+    for command <- [
+          {:draw_pixel, nil, 0, :red},
+          {:draw_pixel, -32769, 0, :red},
+          {:draw_line, 0, 0, 32768, 0, :red},
+          {:draw_fast_hline, 0, 0, 0, :red},
+          {:draw_fast_vline, 0, 0, 65536, :red},
+          {:draw_rect, 0, 0, -1, 1, :red},
+          {:fill_rect, 0, 0, 1, 65536, :red},
+          {:draw_round_rect, 0, 0, 1, 1, 0, :red},
+          {:fill_round_rect, 0, 0, 1, 1, 65536, :red},
+          {:draw_circle, 0, 0, 0, :red},
+          {:fill_circle, 0, 0, -1, :red},
+          {:draw_triangle, 0, 0, 1, 1, 32768, 0, :red},
+          {:fill_triangle, 0, 0, 1, 1, 0, -32769, :red},
+          {:set_cursor, 32768, 0},
+          {:draw_string, "A", 0, -32769},
+          {:draw_string, "", 0, 0},
+          {:draw_string, <<65, 0, 66>>, 0, 0},
+          {:draw_string, :binary.copy("A", 65536), 0, 0},
+          {:print, <<65, 0, 66>>},
+          {:println, :binary.copy("A", 65536)}
+        ] do
+      assert LovyanGFX.render([{:fill_screen, :black}, command]) ==
+               {:error, {:invalid_command, command}}
+
+      assert NullBackend.state() == before
+    end
+
+    # Host normalization only: no oversized physical drawing is attempted.
+    commands = [
+      {:draw_pixel, -32768, 32767, :red},
+      {:draw_line, -32768, 0, 32767, 0, :red},
+      {:draw_fast_hline, 0, 0, 1, :red},
+      {:draw_fast_vline, 0, 0, 65535, :red},
+      {:fill_rect, 0, 0, 65535, 1, :red},
+      {:draw_round_rect, 0, 0, 1, 1, 1, :red},
+      {:fill_circle, 0, 0, 1, :red},
+      {:set_cursor, -32768, 32767},
+      {:draw_string, :binary.copy("A", 65535), 0, 0},
+      {:print, ""},
+      {:println, ""}
+    ]
+
+    assert {:ok, _} = LovyanGFX.Command.normalize(commands)
+  end
 end
