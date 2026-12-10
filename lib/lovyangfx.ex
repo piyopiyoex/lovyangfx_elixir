@@ -55,6 +55,21 @@ defmodule LovyanGFX do
 
   def render(_commands), do: {:error, :commands_must_be_a_list}
 
+  @doc "Render a batch, optionally suppressing automatic screen presentation."
+  def render(commands, display: display?) when is_list(commands) and is_boolean(display?) do
+    with {:ok, normalized} <- LovyanGFX.Command.normalize(commands) do
+      backend = LovyanGFX.Backend.impl()
+
+      if function_exported?(backend, :render, 2) do
+        backend.render(normalized, display?)
+      else
+        if display?, do: backend.render(normalized), else: {:error, :unsupported_display_option}
+      end
+    end
+  end
+
+  def render(_commands, _opts), do: {:error, :invalid_render_options}
+
   @doc "Return the current display width after initialization."
   def width, do: LovyanGFX.Backend.impl().width()
 
