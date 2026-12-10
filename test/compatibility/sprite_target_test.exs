@@ -59,9 +59,8 @@ defmodule LovyanGFX.Compatibility.SpriteTargetTest do
     assert :ok = LovyanGFX.render([
       {:create_sprite, 1, 2, 2, 16},
       {:create_sprite, "1", 2, 2, 16},
-      {:create_sprite, "i:1", 2, 2, 16},
-      {:create_sprite, :"1", 2, 2, 16}
-    ] |> Enum.drop(-1), display: false)
+      {:create_sprite, "i:1", 2, 2, 16}
+    ], display: false)
 
     assert map_size(NullBackend.state().sprites) == 3
 
