@@ -212,15 +212,15 @@ defmodule LovyanGFX.Command do
   end
 
   defp normalize_command({:set_text_size, size}) do
-    with :ok <- validate_positive_number(size) do
-      {:ok, {:set_text_size, size}}
+    with {:ok, scale} <- normalize_text_scale(size) do
+      {:ok, {:set_text_size, scale}}
     end
   end
 
   defp normalize_command({:set_text_size, size_x, size_y}) do
-    with :ok <- validate_positive_number(size_x),
-         :ok <- validate_positive_number(size_y) do
-      {:ok, {:set_text_size, size_x, size_y}}
+    with {:ok, sx} <- normalize_text_scale(size_x),
+         {:ok, sy} <- normalize_text_scale(size_y) do
+      {:ok, {:set_text_size, sx, sy}}
     end
   end
 
@@ -371,6 +371,13 @@ defmodule LovyanGFX.Command do
       {:ok, {operation, path, x, y}}
     end
   end
+
+  defp normalize_text_scale(size)
+       when is_number(size) and size >= 1 / 1024 and size <= 65535 / 1024 do
+    {:ok, if(is_integer(size), do: size, else: round(size * 1024) / 1024)}
+  end
+
+  defp normalize_text_scale(size), do: {:error, {:invalid_text_scale, size}}
 
   defp validate_sprite_dimensions(id, w, h) when is_integer(id) do
     if is_integer(w) and w in 1..32767 and is_integer(h) and h in 1..32767,
