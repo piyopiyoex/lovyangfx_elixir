@@ -54,3 +54,9 @@ AtomLGFX の [PR #25](https://github.com/piyopiyoex/atomlgfx/pull/25) で、既�
 Raspberry Pi 3 の firmware `958ae51e-84b2-5650-37c8-4b7b67dcef6c`（partition A、Valid）で最終回帰検証を実施した。
 BasicOps、MovingIcons、共通描画の目視確認とデモ切替に成功した。IEx からの7回の切替はすべて `:ok` を返した。
 稼働時間は約2時間53分。長時間の連続描画負荷試験とは区別する。
+
+## 最終コードレビューでの修正（2026-12-10）
+
+`6b5f248` で `validate_ints/1` と `validate_numbers/1` の検証を修正した。`Enum.find/2` の未検出値と不正入力 `nil` が衝突していたため、エラーを明示的に返す `Enum.find_value/3` へ変更した。対象となる C int 範囲外の整数も事前に拒否する。7種類の不正入力を含む render がエラーを返し、NullBackend の状態を変更しないことを回帰テストで確認した。
+
+`just format`、`just check`、`git diff --check`、HexDocs、GitHub Actions（6b5f248）が成功。ライブラリ61件・Quickstart 24件成功、失敗0件、実機専用4件除外。旧 API の非推奨警告は残る。ネイティブコードは変更していないが、修正後の Nerves firmware の再構築・実機検証は未実施。全入力範囲の厳密化は [AtomLGFX #26](https://github.com/piyopiyoex/atomlgfx/issues/26) で追跡する。
