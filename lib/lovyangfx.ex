@@ -51,7 +51,7 @@ defmodule LovyanGFX do
   def close do
     backend = LovyanGFX.Backend.impl()
 
-    if function_exported?(backend, :close, 0),
+    if Code.ensure_loaded?(backend) and function_exported?(backend, :close, 0),
       do: normalize_result(backend.close()),
       else: {:error, {:unsupported_operation, :close}}
   end
@@ -70,7 +70,7 @@ defmodule LovyanGFX do
         if display? do
           backend.render(normalized)
         else
-          if function_exported?(backend, :render, 2),
+          if Code.ensure_loaded?(backend) and function_exported?(backend, :render, 2),
             do: backend.render(normalized, false),
             else: {:error, {:unsupported_operation, :render_display_option}}
         end
@@ -122,7 +122,7 @@ defmodule LovyanGFX do
       {:ok, [normalized]} -> normalize_commands(rest, [normalized | acc])
       {:error, {kind, _}} = error when kind in [:invalid_color, :invalid_font, :invalid_text_datum] ->
         error
-      {:error, {:invalid_sprite_name, id}} when elem(command, 0) == :target ->
+      {:error, {:invalid_sprite_name, id}} when is_tuple(command) and elem(command, 0) == :target ->
         {:error, {:invalid_target, id}}
       {:error, _} ->
         {:error, {:invalid_command, command}}
