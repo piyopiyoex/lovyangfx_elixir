@@ -1,4 +1,4 @@
-Code.require_file("../scripts/display_profile.exs", __DIR__)
+Code.require_file("../tools/display_profile.exs", __DIR__)
 
 defmodule DisplayProfileTest do
   use ExUnit.Case, async: true

@@ -61,7 +61,7 @@ defmodule LovyanGFX.MixProject do
         "CHANGELOG.md",
         "mix.exs",
         ".formatter.exs",
-        "scripts/update_lovyangfx"
+        "tools/update_lovyangfx"
       ],
       licenses: ["MIT"],
       links: %{"GitHub" => @source_url}

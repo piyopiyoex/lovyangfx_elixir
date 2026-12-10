@@ -10,7 +10,7 @@ case {System.argv(), System.get_env("MIX_TARGET", "rpi3")} do
   _ ->
     IO.puts(
       :stderr,
-      "Usage: MIX_TARGET=rpi3|rpi4 elixir scripts/prepare_display_profile.exs rpi_7inch"
+      "Usage: MIX_TARGET=rpi3|rpi4 elixir tools/prepare_display_profile.exs rpi_7inch"
     )
 
     System.halt(1)

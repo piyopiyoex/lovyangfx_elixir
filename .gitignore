@@ -17,3 +17,7 @@
 # Local LovyanGFX source checkouts
 /c_src/LovyanGFX/
 /c_src/vendor/
+
+# Hex パッケージの生成物
+/lovyangfx_elixir-[0-9]*/
+/lovyangfx_elixir-*.tar
