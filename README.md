@@ -282,6 +282,23 @@ LovyanGFX.Examples.MovingIcons.set_status("CPU 48.0C")
 LovyanGFX.Examples.MovingIcons.set_touch("Touch ON")
 ```
 
+## 開発用コマンド（任意）
+
+開発時は [just](https://just.systems/) を使うと、ライブラリと Nerves Quickstart のコマンドをリポジトリルートから実行できます。`just` は任意の補助ツールであり、ライブラリの利用や CI に必須ではありません。既存の Mix / Make の手順もそのまま利用できます。
+
+Elixir、Erlang、C++ のビルド環境と Nerves Bootstrap（`mix archive.install hex nerves_bootstrap '~> 1.11'`）を準備してから実行してください。Quickstart を含むチェックでは、Quickstart が対応する Elixir / OTP を使用します。
+
+```sh
+just                 # コマンド一覧
+just setup           # lockfile に従って依存関係を取得
+just format          # 両 Mix プロジェクトをフォーマット
+just check           # 両プロジェクトのチェックと HexDocs 生成
+```
+
+個別に確認する場合は `just test`（native を含むライブラリテスト）、`just check-library`、`just check-quickstart`、`just docs` を使えます。`just check` は実機テスト、ファームウェア構築、デプロイ、Hex パッケージ監査を行いません。
+
+実機で試す場合のショートカットは [Quickstart の開発用コマンド](https://github.com/piyopiyoex/lovyangfx_elixir/tree/main/examples/nerves_rpi3#開発用コマンド任意) を参照してください。
+
 ## テスト
 
 通常のテスト:

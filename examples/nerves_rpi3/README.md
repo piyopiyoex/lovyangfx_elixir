@@ -209,6 +209,26 @@ SampleApp.basic_ops()
 
 手動で検証が必要な場合は、意図したファームウェアが動作し、接続や基本機能に問題がないことを確認してから `Nerves.Runtime.validate_firmware()` を実行します。詳細は [Nerves Runtime の説明](https://hexdocs.pm/nerves_runtime/readme.html#assisted-firmware-validation-and-automatic-revert) を参照してください。
 
+## 開発用コマンド（任意）
+
+[just](https://just.systems/) をインストールしている場合は、リポジトリルートの `justfile` から Quickstart の操作を実行できます。この節のコマンドは **リポジトリルート** で実行します。Nerves の開発環境は前述の手順で準備してください。
+
+```sh
+just setup
+just check-quickstart
+NERVES_SSH_PUBLIC_KEY="$HOME/.ssh/id_ed25519.pub" just firmware
+```
+
+`just firmware` は Raspberry Pi 3 向けの firmware を構築するだけで、書き込みは行いません。Pi 4 向けは `just firmware rpi4` です（実機未検証）。公開鍵のパスや `NERVES_DISPLAY_PROFILE` は必要に応じて環境変数で指定します。任意の display profile を使う場合は、前述の生成手順を先に実行してください。
+
+OTA 更新は別のコマンドです。対象機器を確認し、構築済みの firmware と同じ target を明示してください。
+
+```sh
+just upload rpi3 nerves-xxxx.local
+```
+
+`just upload` は `upload.sh` を生成してから、既存の firmware を指定した機器に書き込みます。既存の `upload.sh` がある場合は上書き確認が表示されることがあります。firmware の再構築は行いません。通常の Mix コマンド、microSD への書き込み、IEx の操作はこれまで通り利用できます。
+
 ## ホストで開発・テストする
 
 ```sh

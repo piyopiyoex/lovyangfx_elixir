@@ -10,3 +10,4 @@
 | 2026-12-10 | [MovingIcons の framebuffer 色化け](20261210-movingicons-framebuffer.md) |
 | 2026-12-10 | [旧 Nerves デモとの整合性と描画回帰検証](20261210-quickstart-demo-parity.md) |
 | 2026-12-10 | [Quickstart の二画面構成とタッチ操作](20261210-quickstart-touch-navigation.md) |
+| 2026-12-10 | [開発用 justfile の追加](20261210-justfile.md) |

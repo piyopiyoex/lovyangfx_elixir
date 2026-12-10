@@ -1,0 +1,58 @@
+# 開発時の補助コマンド。従来の Mix / Make / Nerves による手順も利用できます。
+set shell := ["sh", "-eu", "-c"]
+set positional-arguments
+
+example := "examples/nerves_rpi3"
+
+# 利用可能なコマンドの一覧を表示する。
+@default:
+    just --list
+
+# lockfile に従って依存関係を取得する（Quickstart には Nerves bootstrap が必要）。
+@setup:
+    MIX_TARGET=host MIX_ENV=test mix deps.get --check-locked
+    MIX_TARGET=host MIX_ENV=docs mix deps.get --check-locked
+    cd {{ example }} && MIX_TARGET=host MIX_ENV=test LOVYANGFX_ELIXIR_SKIP_NATIVE=1 mix deps.get --check-locked
+
+# ライブラリと Quickstart のコードを整形する。
+@format:
+    MIX_TARGET=host MIX_ENV=test mix format
+    cd {{ example }} && MIX_TARGET=host MIX_ENV=test mix format
+
+# ライブラリのテストを実行する（native framebuffer の回帰テストを含む）。
+@test:
+    MIX_TARGET=host MIX_ENV=test LOVYANGFX_ELIXIR_SKIP_NATIVE=0 mix test --include native
+
+# ライブラリの整形・コンパイル・テストを確認する（実機不要）。
+@check-library:
+    MIX_TARGET=host MIX_ENV=test mix format --check-formatted
+    MIX_TARGET=host MIX_ENV=test LOVYANGFX_ELIXIR_SKIP_NATIVE=0 mix compile --warnings-as-errors
+    MIX_TARGET=host MIX_ENV=test LOVYANGFX_ELIXIR_SKIP_NATIVE=0 mix test --include native
+
+# NullBackend を使って Quickstart を検証する（NIF のビルド不要）。
+@check-quickstart:
+    cd {{ example }} && MIX_TARGET=host MIX_ENV=test mix format --check-formatted
+    cd {{ example }} && MIX_TARGET=host MIX_ENV=test LOVYANGFX_ELIXIR_SKIP_NATIVE=1 mix compile --warnings-as-errors
+    cd {{ example }} && MIX_TARGET=host MIX_ENV=test LOVYANGFX_ELIXIR_SKIP_NATIVE=1 mix test
+
+# CI と同じ設定で HexDocs を生成する（NIF のビルド不要）。
+@docs:
+    MIX_TARGET=host MIX_ENV=docs LOVYANGFX_ELIXIR_SKIP_NATIVE=1 mix docs --warnings-as-errors
+
+# setup 後に一括品質チェックを行う（ステージ済み・未ステージの差分も検査）。
+@check: check-library check-quickstart docs
+    git diff --check
+    git diff --cached --check
+
+# Pi 3 / Pi 4 向けの Quickstart firmware を構築する（実機への書き込みなし）。
+@firmware target="rpi3":
+    case "$1" in rpi3|rpi4) ;; *) echo "target には rpi3 または rpi4 を指定してください。" >&2; exit 1 ;; esac
+    cd {{ example }} && MIX_TARGET="$1" MIX_ENV=dev LOVYANGFX_ELIXIR_SKIP_NATIVE=0 mix deps.get --check-locked
+    cd {{ example }} && MIX_TARGET="$1" MIX_ENV=dev LOVYANGFX_ELIXIR_SKIP_NATIVE=0 mix firmware
+
+# 構築済みの Quickstart firmware を指定した機器に OTA で書き込む。
+@upload target host:
+    case "$1" in rpi3|rpi4) ;; *) echo "target には rpi3 または rpi4 を指定してください。" >&2; exit 1 ;; esac
+    case "$2" in ""|-*) echo "対象機器のホスト名または IP アドレスを指定してください。" >&2; exit 1 ;; esac
+    cd {{ example }} && MIX_TARGET="$1" MIX_ENV=dev mix firmware.gen.script
+    cd {{ example }} && MIX_TARGET="$1" MIX_ENV=dev ./upload.sh "$2"
