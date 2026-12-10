@@ -157,6 +157,11 @@ defmodule LovyanGFX.Command do
     end
   end
 
+  defp normalize_command({:push_sprite, name, x, y, color}) do
+    normalize_command({:push_sprite_with_key_color, name, x, y, color})
+  end
+
+  # Legacy spelling remains accepted; new commands use push_sprite/5.
   defp normalize_command({:push_sprite_with_key_color, name, x, y, color}) do
     with :ok <- validate_sprite_name(name),
          :ok <- validate_ints([x, y]),
@@ -164,6 +169,14 @@ defmodule LovyanGFX.Command do
       {:ok, {:push_sprite_with_key_color, name, x, y, rgb565}}
     end
   end
+
+  defp normalize_command({:push_rotate_zoom, name, x, y, angle, zoom}) do
+    normalize_command({:push_rotate_zoom, name, x, y, angle, zoom, zoom})
+  end
+
+  defp normalize_command({:set_pivot, x, y})
+       when is_integer(x) and x in -32768..32767 and is_integer(y) and y in -32768..32767,
+       do: {:ok, {:set_pivot, x, y}}
 
   defp normalize_command({:push_rotate_zoom, name, x, y, angle, zoom_x, zoom_y}) do
     with :ok <- validate_sprite_name(name),
@@ -352,6 +365,8 @@ defmodule LovyanGFX.Command do
       {:ok, {operation, path, x, y}}
     end
   end
+
+  defp validate_sprite_name(id) when is_integer(id) and id in 1..254, do: :ok
 
   defp validate_sprite_name(name) when is_atom(name) and name != :screen, do: :ok
 
