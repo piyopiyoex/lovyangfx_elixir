@@ -48,3 +48,9 @@ AtomLGFX 側では、ホスト Elixir に存在する `Keyword.keys/1` が固定
 ## 後続の ESP32 検証
 
 AtomLGFX の [PR #25](https://github.com/piyopiyoex/atomlgfx/pull/25) で、既存デモ6種の実行回帰、共通 facade の契約検証、6画面の目視検証、診断 API の AtomVM 互換性修正・実機確認を完了した。AtomLGFX の最終ホスト検証は131件成功・失敗0件。共通仕様書は両リポジトリで同一 Git blob（`f66722aa001848032c93bd3b789fe810661e4275`）であることを確認した。本リポジトリの追加実機検証結果ではなく、最終版の既存デモ目視・タッチ操作などの残課題は維持する。
+
+## 最終回帰検証（2026-12-10）
+
+Raspberry Pi 3 の firmware `958ae51e-84b2-5650-37c8-4b7b67dcef6c`（partition A、Valid）で最終回帰検証を実施した。
+BasicOps、MovingIcons、共通描画の目視確認とデモ切替に成功した。IEx からの7回の切替はすべて `:ok` を返した。
+稼働時間は約2時間53分。長時間の連続描画負荷試験とは区別する。
