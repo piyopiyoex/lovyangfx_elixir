@@ -55,31 +55,51 @@ class SpriteFramebufferPanel : public lgfx::Panel_fb {
            end_y <= static_cast<size_t>(_screensize) / _fix_info.line_length;
   }
 
-  // Only opaque, unrotated RGB565 sprites use this path. Clip in signed
-  // arithmetic before calculating addresses (including negative destinations).
+  // A 16-bit LGFX sprite stores swap565_t pixels without row padding.
   bool blit_rgb565(LGFX_Sprite& sprite, int32_t x, int32_t y) {
-    if (!can_blit_rgb565() || sprite.getRotation() != 0 ||
+    if (sprite.getRotation() != 0 ||
         sprite.getColorDepth() != lgfx::color_depth_t::rgb565_2Byte ||
         !sprite.getBuffer()) return false;
 
-    const int64_t sw = sprite.width(), sh = sprite.height();
+    const auto* pixels = static_cast<const lgfx::swap565_t*>(sprite.getBuffer());
+    return blit_rgb565_pixels(sprite.width(), sprite.height(), x, y,
+                             [pixels](size_t i) { return pixels[i]; });
+  }
+
+  // Common image input is explicitly little-endian, even when unaligned.
+  bool blit_rgb565_le(const uint8_t* pixels, int32_t w, int32_t h,
+                      int32_t x, int32_t y) {
+    return blit_rgb565_pixels(w, h, x, y, [pixels](size_t i) {
+      const size_t offset = i * 2u;
+      return lgfx::rgb565_t(uint16_t(pixels[offset]) |
+                            (uint16_t(pixels[offset + 1]) << 8));
+    });
+  }
+
+ private:
+  // Share clipping and BGRA conversion between opaque sprite and image input.
+  template <typename ReadPixel>
+  bool blit_rgb565_pixels(int32_t w, int32_t h, int32_t x, int32_t y,
+                          ReadPixel read_pixel) {
+    if (!can_blit_rgb565() || w <= 0 || h <= 0) return false;
+
+    const int64_t sw = w, sh = h;
     const int64_t left = std::max<int64_t>(0, x);
     const int64_t top = std::max<int64_t>(0, y);
     const int64_t right = std::min<int64_t>(_width, int64_t{x} + sw);
     const int64_t bottom = std::min<int64_t>(_height, int64_t{y} + sh);
     if (left >= right || top >= bottom) return true;
 
-    // A 16-bit LGFX sprite stores swap565_t pixels without row padding.
-    const auto* pixels = static_cast<const lgfx::swap565_t*>(sprite.getBuffer());
     for (int64_t row = top; row < bottom; ++row) {
-      const auto* source = pixels + (row - y) * sw + (left - x);
+      size_t source = static_cast<size_t>((row - y) * sw + (left - x));
       auto* dest = reinterpret_cast<uint8_t*>(_fbp) +
                    (static_cast<size_t>(_var_info.yoffset) + row) * _fix_info.line_length +
                    (static_cast<size_t>(_var_info.xoffset) + left) * 4;
       for (int64_t col = left; col < right; ++col, ++source, dest += 4) {
-        dest[0] = source->B8();
-        dest[1] = source->G8();
-        dest[2] = source->R8();
+        const auto pixel = read_pixel(source);
+        dest[0] = pixel.B8();
+        dest[1] = pixel.G8();
+        dest[2] = pixel.R8();
         dest[3] = 255;
       }
     }
@@ -106,6 +126,10 @@ class LGFX : public lgfx::LGFX_Device {
   bool can_blit_rgb565() const { return panel_.can_blit_rgb565(); }
   bool blit_rgb565(LGFX_Sprite& sprite, int32_t x, int32_t y) {
     return panel_.blit_rgb565(sprite, x, y);
+  }
+  bool blit_rgb565_le(const uint8_t* pixels, int32_t w, int32_t h,
+                      int32_t x, int32_t y) {
+    return panel_.blit_rgb565_le(pixels, w, h, x, y);
   }
 };
 
@@ -789,6 +813,13 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
     }
 
     if (op == "push_rgb565") {
+      // Panel_fb's image path does not convert RGB565 correctly for BGRA32.
+      // Use the same guarded framebuffer blit as opaque sprites when possible.
+      if (g_current_target == "screen" && g_framebuffer_mode == FramebufferMode::Direct &&
+          g_lcd->blit_rgb565_le(image_binary.data, w, h, x, y)) {
+        return true;
+      }
+
       // The common format is LE RGB565 regardless of legacy swapBytes settings.
       std::unique_ptr<lgfx::rgb565_t[]> rowbuf(new (std::nothrow) lgfx::rgb565_t[w]);
       if (!rowbuf) { *error_reason = "out_of_memory"; return false; }

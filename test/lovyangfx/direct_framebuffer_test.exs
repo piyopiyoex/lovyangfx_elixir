@@ -34,6 +34,22 @@ defmodule LovyanGFX.DirectFramebufferTest do
   ])
   """
 
+  @render_rgb565 """
+  [path, swap] = System.argv()
+  :ok = LovyanGFX.init(width: 320, height: 241, framebuffer: path, swap_bytes: swap == "true")
+  {:ok, fd} = :file.open(path, [:read, :write, :raw, :binary])
+  :ok = :file.pwrite(fd, 0, :binary.copy(<<0xA5>>, 1304 * 244))
+  :ok = :file.close(fd)
+
+  pixels = LovyanGFX.Color.pixels_le([0xF800, 0x07E0, 0x001F, 0, 0xFFFF, 0xFFE0])
+  :ok = LovyanGFX.render([
+    {:push_rgb565, 4, 5, 3, 2, pixels},
+    {:push_rgb565, -1, -1, 3, 2, pixels},
+    {:push_rgb565, 319, 240, 3, 2, pixels},
+    {:push_rgb565, -10, 0, 3, 2, pixels}
+  ])
+  """
+
   @render_moving_icons """
   [path, first, second] = System.argv()
   alias LovyanGFX.Examples.MovingIcons
@@ -72,8 +88,17 @@ defmodule LovyanGFX.DirectFramebufferTest do
 
   test "opaque RGB565 sprite preserves BGRA colors, clipping, offsets and stride", ctx do
     run_native(ctx, @render_sprite, [ctx.path])
-    frame = File.read!(ctx.path)
+    assert_palette_frame(File.read!(ctx.path))
+  end
 
+  test "LE RGB565 image preserves BGRA colors, clipping, offsets and stride", ctx do
+    for swap <- [false, true] do
+      run_native(ctx, @render_rgb565, [ctx.path, to_string(swap)])
+      assert_palette_frame(File.read!(ctx.path))
+    end
+  end
+
+  defp assert_palette_frame(frame) do
     pixels = %{
       {4, 5} => <<0, 0, 255, 255>>,
       {5, 5} => <<0, 255, 0, 255>>,
