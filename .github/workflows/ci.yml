@@ -58,6 +58,11 @@ jobs:
       - name: Compile with warnings as errors
         run: mix compile --warnings-as-errors
 
+      - name: Check Japanese font coverage
+        run: |
+          make check-lgfx-version
+          elixir tools/check_fonts.exs
+
       - name: Run tests
         run: mix test --include native
 

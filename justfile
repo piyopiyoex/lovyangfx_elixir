@@ -39,8 +39,12 @@ example := "examples/nerves_rpi3"
 @docs:
     MIX_TARGET=host MIX_ENV=docs LOVYANGFX_ELIXIR_SKIP_NATIVE=1 mix docs --warnings-as-errors
 
+# vendor の日本語フォントが共通の最小保証文字集合を満たすか確認する。
+@check-fonts:
+    elixir tools/check_fonts.exs
+
 # setup 後に一括品質チェックを行う（ステージ済み・未ステージの差分も検査）。
-@check: check-library check-quickstart docs
+@check: check-library check-quickstart check-fonts docs
     git diff --check
     git diff --cached --check
 
