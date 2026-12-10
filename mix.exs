@@ -59,6 +59,7 @@ defmodule LovyanGFX.MixProject do
         "LICENSE",
         "README.md",
         "CHANGELOG.md",
+        "docs/migration-guide.md",
         "mix.exs",
         ".formatter.exs",
         "tools/update_lovyangfx"
@@ -72,7 +73,7 @@ defmodule LovyanGFX.MixProject do
     [
       main: "readme",
       source_ref: "v#{@version}",
-      extras: ["README.md", "CHANGELOG.md"]
+      extras: ["README.md", "CHANGELOG.md", "docs/migration-guide.md"]
     ]
   end
 end

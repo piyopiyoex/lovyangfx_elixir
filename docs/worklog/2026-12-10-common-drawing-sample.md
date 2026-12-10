@@ -24,6 +24,13 @@ AtomLGFX と LovyanGFX Elixir で同じ描画命令列を使用できること�
 `examples/nerves_rpi3/test/common_drawing_test.exs` を追加した。200 × 144、320 × 240、480 × 320、800 × 480 で命令列を検査する。
 ルートで `just format`、`just check`。Pi 3 firmware の再構築・OTA 後に IEx で実行する。
 
-実行環境に Elixir/Mix がないため、新規テスト、format、ビルド、実機の表示結果は未確認。
+初期実装時点では Elixir/Mix がないため、新規テスト、format、ビルド、実機の表示結果は未確認だった。
 既存の Pi 3 実機検証結果とは区別する。共通サンプルの表示品質、AtomVM 実機での動作、
 日本語フォントの最小保証文字集合、移行ガイド、残るエラー契約の適合性は引き続き確認する。
+
+## 追記: 2026-12-10 ホスト・実機検証結果
+
+- `just check` 成功。Quickstart 24 件成功（2 件追加）、HexDocs 生成成功。ARMv7 クロスコンパイル・OTA 成功。firmware `monitor-lonely`（`958ae51e-84b2-5650-37c8-4b7b67dcef6c`）、partition A、valid。
+- Raspberry Pi 3 の `SampleApp.common_drawing()` は `:ok`、利用者の目視確認も成功。BasicOps / MovingIcons への切替 API は `:ok`。最終版の既存デモの目視・タッチ操作は未確認。
+- 両リポジトリの `common_drawing.ex` は同一 Git blob（`c79291afd7019cfe06d38e5fdc384fc0359dd1f9`）。
+- [移行ガイド](../migration-guide.md) を追加した。公開 API と共通仕様書は変更しない。

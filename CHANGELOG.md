@@ -2,6 +2,11 @@
 
 ## 未リリース
 
+### 共通 API 整合化 Phase 5
+
+- 両ライブラリで共用する静止画サンプルと [移行ガイド](docs/migration-guide.md) を追加する。
+- Quickstart 24 件成功。Raspberry Pi 3 で共通描画サンプルの目視確認済み。
+
 ### 共通 API 整合化 Phase 4
 
 - 数値 ID の create_sprite / delete_sprite を共通仕様に整合する。既定深度は 16、寸法は 1..32767。名前付き ID の既定深度は従来通り。確保失敗の検査を追加する。

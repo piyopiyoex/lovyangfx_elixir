@@ -342,7 +342,7 @@ mix test --include target
 長期的な設計判断は [`docs/adr`](https://github.com/piyopiyoex/lovyangfx_elixir/tree/main/docs/adr) に記録しています。
 実装や検証の経緯は [`docs/worklog`](docs/worklog/README.md) に記録しています。
 
-## 共通 API への移行（Phase 2、実装中）
+## 共通 API への移行（未リリース）
 
 新規の基本描画では `LovyanGFX.init/0,1` と `LovyanGFX.render/1,2` を使用します。旧 `LovyanGFX.start/0,1` は移行期間中に維持します。
 
@@ -353,9 +353,9 @@ alias LovyanGFX, as: LGFX
 :ok = LGFX.close()
 ```
 
-opts は環境固有の設定です。共通仕様・対応状況は [共通 API 仕様](https://github.com/piyopiyoex/lovyangfx_elixir/blob/main/docs/api-compatibility.md) と [ロードマップ](https://github.com/piyopiyoex/lovyangfx_elixir/blob/main/docs/api-alignment-roadmap.md) を参照してください。現時点で全共通機能を実装済みではありません。実機検証前の変更です。
+opts は環境固有の設定です。共通仕様・対応状況は [共通 API 仕様](https://github.com/piyopiyoex/lovyangfx_elixir/blob/main/docs/api-compatibility.md) と [ロードマップ](https://github.com/piyopiyoex/lovyangfx_elixir/blob/main/docs/api-alignment-roadmap.md) を参照してください。旧 API からの変更点は [移行ガイド](docs/migration-guide.md) を参照してください。Pi 3 の主要 API と共通サンプルは目視検証済みです。
 
-### 共通のスプライト・フォント・RGB565 画像（Phase 4、実機未検証）
+### 共通のスプライト・フォント・RGB565 画像（Pi 3 の主要機能を検証済み）
 
 初期化済みの画面で、同じ render 内の生成・描画・転送・削除が可能です。
 
