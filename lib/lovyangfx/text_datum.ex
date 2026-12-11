@@ -1,6 +1,6 @@
 defmodule LovyanGFX.TextDatum do
   @moduledoc """
-  LovyanGFX 1.3.0 の textdatum_t を基準とする文字基準位置の正規化 API です。
+  文字の基準位置を正規化します。
   """
 
   @datums [

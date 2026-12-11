@@ -1,34 +1,29 @@
 # リリース手順
 
-LovyanGFX Elixir と AtomLGFX では、Nerves の release PR / branch / tag の命名に合わせます。
-
 ## 命名規則
 
-バージョンを `X.Y.Z` とした場合、次の名前をそろえます。
+バージョンを `X.Y.Z` とした場合、次の名前を使用します。
 
 | 対象 | 形式 | 例 |
 | --- | --- | --- |
-| release branch | `rel-vX.Y.Z` | `rel-v0.1.0` |
-| PR title | `vX.Y.Z release` | `v0.1.0 release` |
-| release commit | `vX.Y.Z release` | `v0.1.0 release` |
-| Git tag | `vX.Y.Z` | `v0.1.0` |
-| GitHub Release title | `vX.Y.Z` | `v0.1.0` |
-| CHANGELOG heading | `## vX.Y.Z - YYYY-MM-DD` | `## v0.1.0 - 2026-12-11` |
+| release branch | `rel-vX.Y.Z` | `rel-v0.2.0` |
+| PR title | `vX.Y.Z release` | `v0.2.0 release` |
+| release commit | `vX.Y.Z release` | `v0.2.0 release` |
+| Git tag | `vX.Y.Z` | `v0.2.0` |
+| GitHub Release title | `vX.Y.Z` | `v0.2.0` |
+| CHANGELOG heading | `## vX.Y.Z - YYYY-MM-DD` | `## v0.2.0 - 2026-12-11` |
 
-## Release PR の準備
+## Release PR
 
 1. `main` から `rel-vX.Y.Z` を作成します。
 2. PR title を `vX.Y.Z release` にします。
-3. `mix.exs` の `@version` と `source_ref`、`CHANGELOG.md` のリリース見出し・内容を確認します。
-4. PR の CI とレビューを通してから `main` にマージします。
+3. `mix.exs` の `@version` と ExDoc の `source_ref`、`CHANGELOG.md` の見出しと内容を更新します。
+4. CI とレビューを通してから `main` に squash merge します。
+5. tag は release branch ではなく、マージ後の `main` に作成します。
 
-このリポジトリでは GitHub の merge commit が無効で squash merge が有効です。release PR も squash merge し、マージ後の `main` の commit に tag を付けます。release branch の commit に tag を付けないでください。
+## 公開前チェック
 
-## 公開前の確認
-
-Elixir / Erlang / C++ のビルド環境と GitHub CLI を用意し、release branch 上で次を実行します。
-
-~~~sh
+```sh
 mix deps.get --check-locked
 mix format --check-formatted
 mix test --include native
@@ -36,43 +31,52 @@ MIX_ENV=docs mix deps.get --check-locked
 MIX_ENV=docs LOVYANGFX_ELIXIR_SKIP_NATIVE=1 mix docs --warnings-as-errors
 MIX_ENV=docs mix hex.build --unpack --output /tmp/lovyangfx-elixir-package
 MIX_ENV=docs LOVYANGFX_ELIXIR_SKIP_NATIVE=1 mix hex.publish --dry-run --yes
-~~~
+mix hex.user whoami
+```
 
-- 展開した Hex package に Elixir API、NIF source、Makefile、必要な文書とライセンスが含まれることを確認します。LovyanGFX 本体は初回 build 時に Makefile が取得します。
-- 展開した package を別の Mix アプリから `path:` で参照し、NIF の build / load を確認します。
-- 対応する実機では `mix test --include framebuffer --include target` と Quickstart の描画を確認します。
-- `mix hex.user whoami` で公開先アカウントを確認します。
+展開した package に Elixir source、NIF source、Makefile、必要な文書とライセンスが含まれることを確認します。可能であれば、新規 Mix アプリから package を取得し、NIF のビルドと読み込みも確認します。
 
-## 初回 Hex 公開
+## Hex への公開
 
-初回はパッケージ名を Hex に登録する必要があるため、Hex にログインした開発者が手動で公開します。
+初回公開は、Hex にログインした開発者が手動で行います。
 
-~~~sh
-MIX_ENV=docs LOVYANGFX_ELIXIR_SKIP_NATIVE=1 mix hex.publish --yes
-~~~
+```sh
+MIX_ENV=docs LOVYANGFX_ELIXIR_SKIP_NATIVE=1 mix hex.publish
+```
 
-Hex package と HexDocs の公開を確認します。公開済みのバージョンは取り消せないため、公開前に package の内容とバージョンを確認してください。
+公開後は Hex package と HexDocs の両方を確認します。
+
+### 公開済みバージョンの修正
+
+Hex の公開リポジトリは原則 immutable です。package の修正は、通常は公開後1時間以内、package の初回公開では初回公開から24時間以内に限り、同じバージョンを `--replace` で更新できます。
+
+```sh
+MIX_ENV=docs LOVYANGFX_ELIXIR_SKIP_NATIVE=1 mix hex.publish --replace
+```
+
+ドキュメントだけを更新する場合は、次を使用します。
+
+```sh
+MIX_ENV=docs LOVYANGFX_ELIXIR_SKIP_NATIVE=1 mix hex.publish docs
+```
+
+更新可能な期間を過ぎた場合は、既存バージョンを変更せず、新しい patch version を作成します。
 
 ## Git tag と GitHub Release
 
-Hex 公開後、リポジトリの `main` を最新にして次を実行します。
+Hex package の公開を確認してから、最新の `main` で実行します。
 
-~~~sh
+```sh
 sh tools/release_github.sh notes 0.1.0
 sh tools/release_github.sh check 0.1.0
 sh tools/release_github.sh publish 0.1.0
-~~~
+```
 
-- `notes`: CHANGELOG から GitHub Release 用のノートを表示
-- `check`: `main`、作業ツリー、Hex 公開、tag、GitHub Release の状態を検査
-- `publish`: 確認後、注釈付き Git tag を push し、同じ CHANGELOG から GitHub Release を作成
-
-`0.1.0` は初回リリースの例です。次回以降は対象バージョンに読み替えてください。GitHub CLI は `gh auth login` で認証します。既存の tag / Release は上書きしません。
+`publish` は確認後に注釈付き Git tag を push し、CHANGELOG から GitHub Release を作成します。既存の tag / Release は上書きしません。
 
 ## 公開後
 
-- 別の Mix アプリで Hex 版を取得し、NIF build / load を確認します。
-- HexDocs の source links が `vX.Y.Z` tag を参照することを確認します。
-- 実機の対応範囲と未検証機種を README / CHANGELOG に反映します。
-
-将来、Hex package の Workload Identity が利用可能になれば、Nerves と同様に tag push を起点とする OIDC release workflow へ移行できます。初回公開では手動 publish を使用します。
+- Hex package と HexDocs が対象バージョンで公開されていることを確認します。
+- 別の Mix アプリから package を取得し、NIF のビルドと読み込みを確認します。
+- HexDocs の source links が `vX.Y.Z` tag を参照していることを確認します。
+- 実機で確認した構成と未検証の構成を README と CHANGELOG に反映します。

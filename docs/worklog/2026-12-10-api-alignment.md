@@ -18,7 +18,7 @@ Nerves / Linux 向け LovyanGFX Elixir と AtomVM / ESP32 向け AtomLGFX で、
 6. **フォントと画像:** :ascii / :jp、文字状態を維持する set_font、little-endian RGB565 の push_rgb565 を共通化する。文字集合・内部 pixel format・メモリ上限は環境固有。
 7. **互換性:** 旧 start、名前付き sprite、画像ファイル描画、buffered RGB565、MovingIcons などの有用な固有機能は維持する。start は非推奨。
 
-詳細な決定理由は [ADR](../adr/README.md)、公開契約の正本は [AtomLGFX 共通 API 仕様](https://github.com/piyopiyoex/atomlgfx/blob/main/docs/api-compatibility.md)、Nerves 固有の移行は [移行ガイド](../migration-guide.md) を参照する。
+詳細な決定理由は [ADR](../adr/README.md)、公開契約の正本は [AtomLGFX 共通 API 仕様](https://github.com/piyopiyoex/atomlgfx/blob/main/docs/api-compatibility.md)、Nerves 固有の移行は [API ガイド](../api-guide.md) を参照する。
 
 ## 実装のまとまり
 

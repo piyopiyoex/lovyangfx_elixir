@@ -3,7 +3,7 @@
 
 defmodule SampleApp.CommonVisualExtended do
   @moduledoc """
-  共通 API の追加目視検証用命令列。専用画面と未使用 ID 1、2 を使用する。
+  回転・色深度・変形を確認するための描画命令列です。専用画面と未使用 ID 1、2 を使用します。
   """
 
   @depths [1, 2, 4, 8, 16, 24]

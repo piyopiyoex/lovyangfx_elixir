@@ -1,11 +1,11 @@
-# 共通 API 整合化ロードマップ
+# API 実装ロードマップ
 
 状態: コア API は実装済みで、統合 PR #13 は main にマージ済み。LovyanGFX Elixir v0.1.0 に含める初回公開候補です。未検証の境界条件・別機種・性能課題は後続 Issue で管理します。
 
 - 親 Issue: [#5](https://github.com/piyopiyoex/lovyangfx_elixir/issues/5)
 - 統合 PR: [#13](https://github.com/piyopiyoex/lovyangfx_elixir/pull/13)
-- 共通仕様の正本: [AtomLGFX api-compatibility.md](https://github.com/piyopiyoex/atomlgfx/blob/main/docs/api-compatibility.md)
-- 共通 API の使い方: [common-api-guide.md](common-api-guide.md)
+- 共通仕様の正本: [API リファレンス](api-reference.md)
+- 共通 API の使い方: [api-guide.md](api-guide.md)
 - 実装・検証の経緯: [worklog/2026-12-10-api-alignment.md](worklog/2026-12-10-api-alignment.md)
 
 ## 何を共通化したか

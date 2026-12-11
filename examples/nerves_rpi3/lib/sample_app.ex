@@ -21,8 +21,8 @@ defmodule SampleApp do
   @doc "Start the animated public drawing API demo (800 x 480)."
   def basic_ops, do: request(:basic_ops)
 
-  @doc "共通 API の静止画サンプルを描画します。"
-  def common_drawing, do: request(:common_drawing)
+  @doc "Draw a static API demonstration."
+  def api_demo, do: request(:api_demo)
 
   @doc "追加目視検証の指定ページを描画します。"
   def common_visual_extended(page), do: request({:common_visual_extended, page})
@@ -157,7 +157,7 @@ defmodule SampleApp do
     end
   end
 
-  defp validate_scene(:common_drawing, display) do
+  defp validate_scene(:api_demo, display) do
     width = display[:width]
     height = display[:height]
 
@@ -183,12 +183,12 @@ defmodule SampleApp do
     end
   end
 
-  defp activate(:common_drawing, _display, state) do
+  defp activate(:api_demo, _display, state) do
     result =
       safe(fn ->
         with width when is_integer(width) <- LovyanGFX.width(),
              height when is_integer(height) <- LovyanGFX.height(),
-             {:ok, commands} <- SampleApp.CommonDrawing.commands(width, height) do
+             {:ok, commands} <- SampleApp.ApiDemo.commands(width, height) do
           LovyanGFX.render(commands)
         end
       end)
