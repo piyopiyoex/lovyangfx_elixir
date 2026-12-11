@@ -1,9 +1,8 @@
 defmodule LovyanGFX.Color do
   @moduledoc """
-  LovyanGFX 1.3.0 を基準とする共通 RGB565 色の正規化・変換 API です。
+  RGB565 色の正規化と変換を行います。
 
-  裸の整数は RGB565 として扱います。従来の TFT 接頭辞付きの色名と
-  darkgreen は移行期間中の互換別名です。transparent は色キーであり、
+  裸の整数は RGB565 として扱います。transparent は色キーであり、
   アルファ透過を表すものではありません。
   """
 
@@ -71,7 +70,7 @@ defmodule LovyanGFX.Color do
 
   def named_rgb565(name), do: {:error, {:unknown_color_name, name}}
 
-  @doc "共通公開 API の表示色を RGB565 へ正規化します。"
+  @doc "表示色を RGB565 へ正規化します。"
   def normalize(name) when is_atom(name) do
     case named_rgb565(name) do
       {:ok, color} -> {:ok, color}
@@ -101,7 +100,7 @@ defmodule LovyanGFX.Color do
     r <<< 16 ||| g <<< 8 ||| b
   end
 
-  @doc "color565/3 の旧名です。"
+  @doc false
   @deprecated "Use color565/3 instead"
   def rgb565(r, g, b), do: color565(r, g, b)
 

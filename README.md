@@ -1,52 +1,14 @@
 # lovyangfx_elixir
 
-`lovyangfx_elixir` は、Linux framebuffer 向けの [LovyanGFX](https://github.com/lovyan03/LovyanGFX) を Elixir から使うための NIF ラッパーです。
+Elixir から [LovyanGFX](https://github.com/lovyan03/LovyanGFX) を使って Linux framebuffer に描画するためのライブラリです。NIF を通じて図形、文字、画像、スプライトを描画できます。
 
-Nerves を主な利用対象にしていますが、パッケージ自体は Nerves 専用ではありません。`/dev/fb0` を利用できる Linux 環境を対象とします。framebuffer の形式やドライバーによって対応する描画経路が異なります。
+Nerves を主な利用環境としていますが、`/dev/fb0` を利用できる Linux 環境でも使用できます。実際に利用できる機能や描画結果は、framebuffer の形式とディスプレイドライバーに依存します。
 
-まず実機で試したい場合は、[Nerves Quickstart](https://github.com/piyopiyoex/lovyangfx_elixir/tree/main/examples/nerves_rpi3) を参照してください。BasicOps と MovingIcons の二画面をタッチまたは IEx で切り替えられます。Raspberry Pi 3 で描画・タッチ操作を確認済みです（Pi 4 は設定のみ、実機未検証）。
-
-## できること
-
-- 共通 API: `LovyanGFX.init/1`、`render/1,2`、`display/0`、`close/0`
-- 互換 API: `LovyanGFX.start/1` と既存の描画命令
-- 図形、文字、画像、スプライトの基本操作
-- `LovyanGFX.Nerves.Renderer` による Nerves 向け起動補助
-- `LovyanGFX.Examples.MovingIcons.Renderer` による smoke test 用デモ
-
-## 共通 API
-
-初回公開版 `0.1.0` では、AtomLGFX と描画命令を共有するトップレベル facade を提供します。新規コードでは `init` / `render` / `close` を使用してください。従来の `start/0,1` と固有 API も互換性のため維持します。
-
-~~~elixir
-alias LovyanGFX, as: LGFX
-
-:ok = LGFX.init(width: 800, height: 480, framebuffer: "/dev/fb0")
-:ok = LGFX.render([
-  {:fill_screen, :black},
-  {:set_font, :ascii},
-  {:set_text_color, :white},
-  {:draw_string, "Hello LovyanGFX", 16, 16}
-])
-:ok = LGFX.close()
-~~~
-
-共通 API の考え方と命令例は [共通 API ガイド](docs/common-api-guide.md)、既存コードからの変更点は [移行ガイド](docs/migration-guide.md) を参照してください。文書全体の入口は [ドキュメント案内](https://github.com/piyopiyoex/lovyangfx_elixir/blob/main/docs/README.md) です。Linux framebuffer の準備、ドライバー読み込み、console の切り離しは引き続き Nerves アプリ側の責務です。
-
-## このパッケージがやらないこと
-
-このパッケージは表示デバイスの準備までは行いません。特に Nerves アプリ側で次を行う前提です。
-
-- 必要なディスプレイドライバの読み込み
-- `/dev/fb0` の出現待ち
-- 必要なら framebuffer console の切り離し
-- タッチ入力やシステム情報の収集
-
-描画専用の Nerves ディスプレイでは、アプリ側で Linux の framebuffer console を切り離し、ログは SSH の IEx から RingLogger で確認できます。設定例は [Quickstart のディスプレイ設定](https://github.com/piyopiyoex/lovyangfx_elixir/tree/main/examples/nerves_rpi3#ディスプレイを描画専用にする) を参照してください。
+Raspberry Pi 3 と公式 7 インチ DSI ディスプレイで動作を確認しています。Raspberry Pi 4 は設定例を用意していますが、実機では未検証です。
 
 ## インストール
 
-Hex で公開後は、[`lovyangfx_elixir`](https://hex.pm/packages/lovyangfx_elixir) を `mix.exs` の依存関係に追加できます。
+`mix.exs` に依存関係を追加します。
 
 ```elixir
 defp deps do
@@ -56,313 +18,79 @@ defp deps do
 end
 ```
 
-初回のネイティブビルドには Make、C++17 対応のコンパイラー、Git、および GitHub への接続が必要です。
-Elixir API のドキュメントはパッケージと合わせて [HexDocs](https://hexdocs.pm/lovyangfx_elixir/) に公開します。
+初回のネイティブビルドには Make、C++17 対応コンパイラー、Git、および LovyanGFX のソースを取得するための GitHub 接続が必要です。
 
-## LovyanGFX 本体の扱い
+## 最初の描画
 
-LovyanGFX のソースは `c_src/vendor/lovyangfx` に取得して利用します。
-
-- upstream のソースツリーはこのリポジトリに commit しません
-- ディレクトリがなければビルド時に `1.3.1` を取得します
-- 既存のソースを更新する場合は `tools/update_lovyangfx 1.3.1` を実行してください
-
-## 互換 API の使い方
-
-以下は従来の `start/1` API を使う既存アプリ向けの例です。新規コードでは上の共通 facade を使用してください。
+表示デバイスと framebuffer が利用可能になった後、`init/1` で初期化し、`render/1` で描画します。
 
 ```elixir
-LovyanGFX.start(width: 800, height: 480, framebuffer: "/dev/fb0")
+alias LovyanGFX, as: LGFX
 
-LovyanGFX.render([
-  {:fill_screen, :black},
-  {:set_font, :font4},
-  {:set_text_color, :white},
-  {:set_cursor, 10, 10},
-  {:println, "Hello LovyanGFX"},
-  {:draw_line, 0, 48, 200, 48, :red},
-  {:draw_round_rect, 8, 72, 180, 80, 8, :green},
-  {:fill_triangle, 260, 72, 320, 152, 200, 152, :blue},
-  {:set_text_datum, :middle_center},
-  {:draw_string, "READY", 400, 240, :font4}
-])
-```
-
-### buffered RGB565 framebuffer
-
-既定の `:direct` モードでは `Panel_fb` に直接描画します。framebuffer の stride、RGB565 のバイト順、ディスプレイの取付方向に合わせて転送したい場合は、`:buffered_rgb565` を選べます。
-
-```elixir
-LovyanGFX.start(
-  width: 854,
+:ok = LGFX.init(
+  width: 800,
   height: 480,
-  framebuffer: "/dev/fb0",
-  framebuffer_mode: :buffered_rgb565,
-  swap_bytes: true,
-  output_rotation: 180
+  framebuffer: "/dev/fb0"
 )
 
-LovyanGFX.render([
+:ok = LGFX.render([
   {:fill_screen, :black},
-  {:fill_rect, 0, 0, 32, 16, :red}
-])
-```
-
-この例では、描画座標の左上に置いた赤い矩形がディスプレイ出力の右下に表示されます。`output_rotation` の既定値は `0` です。`180` は `:buffered_rgb565` で指定できます。Nerves アプリでは取付方向に応じて値を選び、`LovyanGFX.Nerves.Renderer` の起動オプションにも同じ設定を渡せます。
-
-描画コマンドは `LGFX_Sprite` に描画します。`render/1` の最後に `line_length`、`xoffset`、`yoffset` を使ってフレームを転送し、その際に出力回転と `swap_bytes: true` によるピクセル内のバイト反転を同時に適用できます。回転用の追加バッファは不要です。
-
-`{:set_rotation, index}` の `index` は LovyanGFX の描画回転番号（`0..7`）です。以降の描画座標に作用し、画面に対して指定すると `rotation/0` と、回転番号によっては `width/0`・`height/0` にも反映されます。`output_rotation` は完成したフレームの転送にだけ作用します。たとえば `{:set_rotation, 2}` を送っても、それまでに描いたピクセルは元の位置に残ります。
-
-## 画像コマンド
-
-既存の LovyanGFX 学習資料を参照しやすいように、画像コマンドは upstream に近い名前を使います。
-
-```elixir
-rgb565_binary = <<...>>
-png_binary = File.read!("priv/icon.png")
-
-LovyanGFX.render([
-  {:fill_screen, :black},
-  {:push_image, 0, 0, 64, 64, rgb565_binary},
-  {:draw_png, png_binary, 80, 0},
-  {:draw_jpg_file, "priv/photo.jpg", 0, 100},
-  {:draw_bmp_file, "priv/logo.bmp", 160, 100}
-])
-```
-
-`*_file` コマンドは native 側で file path を直接開いて描画します。バイナリをすでに持っている場合は `draw_*` コマンドを使ってそのまま渡せます。
-
-## ローカル IEx での確認
-
-表示ハードウェアがない環境では、開発用設定として `LovyanGFX.NullBackend` を使えます。
-
-```sh
-LOVYANGFX_ELIXIR_SKIP_NATIVE=1 iex -S mix
-```
-
-- NIF を読み込みません
-- `/dev/fb0` に触りません
-- 描画呼び出しの内容を内部 state に記録します
-
-```elixir
-LovyanGFX.start(width: 800, height: 480, framebuffer: "/dev/fb0")
-
-LovyanGFX.render([
-  {:fill_screen, :black},
+  {:set_font, :ascii},
+  {:set_text_size, 2},
   {:set_text_color, :white},
-  {:draw_string, "Hello local IEx", 10, 10, :font4}
+  {:draw_string, "Hello, LovyanGFX!", 20, 20},
+  {:fill_rect, 20, 70, 120, 48, :red},
+  {:draw_circle, 220, 94, 24, :green}
 ])
 
-LovyanGFX.NullBackend.state()
+:ok = LGFX.close()
 ```
 
-呼び出し内容をその場で見たい場合:
+`init/1` の既定値は幅 800、高さ 480、framebuffer `/dev/fb0` です。実際のディスプレイに合わせて設定してください。
 
-```elixir
-Application.put_env(:lovyangfx_elixir, :null_backend_echo, true)
-```
+## 主な機能
 
-ローカル IEx から実 backend を使いたい場合:
+- 図形・線・円・三角形の描画
+- 文字列・数値の描画とフォント切り替え
+- JPEG、PNG、BMP、QOI 画像の描画
+- スプライトの生成、描画先の切り替え、転送、変形
+- RGB565 とグレースケール画像の転送
+- 直接描画と buffered RGB565 framebuffer モード
+- 描画内容を記録する NullBackend（ハードウェアなしでの開発・テスト用）
 
-```elixir
-Application.put_env(:lovyangfx_elixir, :backend, LovyanGFX.NativeBackend)
-```
+## ドキュメント
 
-この場合は NIF を実際にビルドできることと、利用可能な framebuffer が必要です。
+- [API ガイド](docs/api-guide.md) — 初期化から描画までの基本的な使い方。
+- [HexDocs](https://hexdocs.pm/lovyangfx_elixir/) — 関数とモジュールのドキュメント。
+- [API リファレンス](docs/reference.md) — 関数、描画命令、色、フォント、エラー。
+- [表示確認デモ](docs/visual-extended.md) — 回転、色深度、スプライト変形の確認方法。
+- [日本語フォント](docs/font-coverage.md) — 収録文字と保証範囲。
+- [Nerves Quickstart](https://github.com/piyopiyoex/lovyangfx_elixir/tree/v0.1.0/examples/nerves_rpi3) — Raspberry Pi 3 での構築、起動、タッチ操作、OTA 更新。
+- [変更履歴](CHANGELOG.md)
 
-## 対応コマンド
+## 表示デバイスの準備
 
-```text
-:fill_screen
-:clear
-:draw_pixel
-:draw_line
-:draw_fast_hline
-:draw_fast_vline
-:draw_rect
-:fill_rect
-:draw_round_rect
-:fill_round_rect
-:draw_circle
-:fill_circle
-:draw_triangle
-:fill_triangle
-:push_image
-:push_rgb565
-:push_grayscale
-:draw_jpg
-:draw_png
-:draw_bmp
-:draw_qoi
-:draw_jpg_file
-:draw_png_file
-:draw_bmp_file
-:draw_qoi_file
-:create_sprite
-:delete_sprite
-:target
-:push_sprite
-:push_sprite_with_key_color
-:push_rotate_zoom
-:set_font
-:set_text_size
-:set_text_color
-:set_text_datum
-:set_text_padding
-:set_cursor
-:set_rotation
-:set_color_depth
-:draw_string
-:draw_number
-:draw_float
-:print
-:println
-:display
-```
+このライブラリは Linux framebuffer を利用します。表示デバイスのドライバー読み込み、`/dev/fb0` の準備、必要に応じた framebuffer console の切り離しは、利用するアプリケーション側で行ってください。
 
-## 補助 API
+Nerves では、アプリケーション起動時に framebuffer が利用可能になるまで待ち、必要な初期化を済ませてから `LovyanGFX.init/1` を呼び出します。
 
-表示状態を取得できます。
+## LovyanGFX 本体
 
-```elixir
-LovyanGFX.width()
-LovyanGFX.height()
-LovyanGFX.rotation()
-```
-
-## 色の指定
-
-次の形式をサポートします。
-
-```elixir
-:black
-:white
-:red
-:green
-:blue
-:yellow
-:cyan
-:magenta
-:tft_black
-:tft_white
-:tft_red
-{:rgb, 255, 0, 0}
-{:rgb565, 0xF800}
-{:rgb888, 0xFF0000}
-0xF800
-```
-
-## フォント名
-
-```text
-:font0
-:font2
-:font4
-:font6
-:font7
-:font8
-:japan_gothic_24
-:japan_mincho_24
-```
-
-日本語 Gothic / Mincho フォントは 8, 12, 16, 20, 24, 28, 32, 36, 40 も利用できます。
-
-## Nerves での利用
-
-Raspberry Pi 3 / 4 と DSI ディスプレイで試すには、[LovyanGFX Quickstart（Nerves サンプル）](https://github.com/piyopiyoex/lovyangfx_elixir/tree/main/examples/nerves_rpi3) を参照してください。独立した Mix プロジェクトで、起動時の BasicOps（色・図形・文字・sprite・画面の向き）、独立した MovingIcons、タッチまたは IEx によるシーン切り替え、ホストでの NullBackend テストを用意しています。
-
-通常の描画 API を使う場合:
-
-```elixir
-children = [
-  {LovyanGFX.Nerves.Renderer,
-   width: 800,
-   height: 480,
-   framebuffer: "/dev/fb0"}
-]
-```
-
-MovingIcons の smoke test を動かす場合:
-
-```elixir
-children = [
-  {LovyanGFX.Examples.MovingIcons.Renderer,
-   width: 800,
-   height: 480,
-   framebuffer: "/dev/fb0"}
-]
-```
-
-`MovingIcons` はあくまでデモ兼 smoke test です。新しい描画コードは `LovyanGFX.render/1` を使う前提です。
-MovingIcons の overlay を更新する場合だけ、次のデモ用 API を使います。
-
-```elixir
-LovyanGFX.Examples.MovingIcons.timings()
-LovyanGFX.Examples.MovingIcons.set_status("CPU 48.0C")
-LovyanGFX.Examples.MovingIcons.set_touch("Touch ON")
-```
-
-## 開発用コマンド（任意）
-
-開発時は [just](https://just.systems/) を使うと、ライブラリと Nerves Quickstart のコマンドをリポジトリルートから実行できます。`just` は任意の補助ツールであり、ライブラリの利用や CI に必須ではありません。既存の Mix / Make の手順もそのまま利用できます。
-
-Elixir、Erlang、C++ のビルド環境と Nerves Bootstrap（`mix archive.install hex nerves_bootstrap '~> 1.11'`）を準備してから実行してください。Quickstart を含むチェックでは、Quickstart が対応する Elixir / OTP を使用します。
+LovyanGFX のソースは初回ビルド時に `c_src/vendor/lovyangfx` へ取得します。現在は LovyanGFX 1.3.1 を使用します。ソースを更新する場合は、リポジトリルートで次を実行してください。
 
 ```sh
-just                 # コマンド一覧
-just setup           # lockfile に従って依存関係を取得
-just format          # 両 Mix プロジェクトをフォーマット
-just check           # 両プロジェクトのチェックと HexDocs 生成
+tools/update_lovyangfx 1.3.1
 ```
-
-個別に確認する場合は `just test`（native を含むライブラリテスト）、`just check-library`、`just check-quickstart`、`just docs` を使えます。`just check` は実機テスト、ファームウェア構築、デプロイ、Hex パッケージ監査を行いません。
-
-実機で試す場合のショートカットは [Quickstart の開発用コマンド](https://github.com/piyopiyoex/lovyangfx_elixir/tree/main/examples/nerves_rpi3#開発用コマンド任意) を参照してください。
 
 ## テスト
 
-通常のテスト:
-
 ```sh
 mix test
-```
-
-native smoke test と framebuffer の出力テスト。Linux ホスト上で、framebuffer を一時ファイルに置き換えて buffered RGB565 の回転・バイト順・stride・offset、および direct 32-bit の opaque RGB565 sprite と MovingIcons の色・画素の変化を確認します。
-
-```sh
 mix test --include native
 ```
 
-MovingIcons の実際の NIF 出力をホストで画像として保存する場合（PPM、必要なら PNG に変換）:
+`--include native` は Linux ホスト上で NIF をビルドし、framebuffer を一時ファイルに置き換えたネイティブ描画テストも実行します。実機の画面表示を確認する場合は [Nerves Quickstart](https://github.com/piyopiyoex/lovyangfx_elixir/tree/v0.1.0/examples/nerves_rpi3) を参照してください。
 
-```sh
-LOVYANGFX_TEST_CAPTURE_DIR=/tmp/lovyangfx-render mix test test/lovyangfx/direct_framebuffer_test.exs --include native
-# ImageMagick を使用する場合
-magick /tmp/lovyangfx-render/movingicons.ppm /tmp/lovyangfx-render/movingicons.png
-```
+## ライセンス
 
-32-bit の対応する framebuffer では opaque な RGB565 sprite を明示的に B・G・R・A 順で転送します。回転済み sprite、透明色付き転送、別形式の framebuffer などは従来の経路を維持します。
-
-framebuffer が必要な smoke test:
-
-```sh
-mix test --include framebuffer
-```
-
-buffered RGB565 mode を対象実機で確認する場合:
-
-```sh
-mix test --include target
-```
-
-`target` test の既定値は SHARP Brain PW-SH6 で検証している `854x480 / /dev/fb0 / byte swap` 構成です。
-
-## 設計判断
-
-長期的な設計判断は [`docs/adr`](https://github.com/piyopiyoex/lovyangfx_elixir/tree/main/docs/adr) に記録しています。
-実装や検証の経緯は [`docs/worklog`](docs/worklog/README.md) に記録しています。
-
-## 共通 API の詳細
-
-全命令、入力範囲、エラー契約は [共通 API 仕様](docs/api-compatibility.md) を参照してください。回転・色深度・スプライト変形の期待結果は [拡張ビジュアル検証](docs/visual-extended.md) にまとめています。
+MIT

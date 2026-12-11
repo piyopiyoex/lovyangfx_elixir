@@ -1,8 +1,8 @@
 # 作業記録
 
-作業記録は、実装や実機検証の「経緯・根拠・未確認事項」を残す開発者向け資料です。利用者向けの手順は [共通 API ガイド](../common-api-guide.md) と [Nerves Quickstart](../../examples/nerves_rpi3/README.md) を参照してください。
+作業記録は、実装や実機検証の「経緯・根拠・未確認事項」を残す開発者向け資料です。利用者向けの手順は [API ガイド](../api-guide.md) と [Nerves Quickstart](../../examples/nerves_rpi3/README.md) を参照してください。
 
-## 共通 API 整合化
+## API の実装と検証
 
 | 日付 | 内容 |
 | --- | --- |

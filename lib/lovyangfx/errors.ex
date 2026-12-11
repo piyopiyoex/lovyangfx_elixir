@@ -1,5 +1,5 @@
 defmodule LovyanGFX.Errors do
-  @moduledoc "共通 API のエラー理由を利用者向けの文字列に変換します。"
+  @moduledoc "API のエラー理由を利用者向けの文字列に変換します。"
 
   def format_error(:not_initialized), do: "display is not initialized"
   def format_error(:already_initialized), do: "display is already initialized"

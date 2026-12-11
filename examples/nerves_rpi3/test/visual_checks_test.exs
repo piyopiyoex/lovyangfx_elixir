@@ -1,7 +1,7 @@
-defmodule SampleApp.CommonVisualExtendedTest do
+defmodule SampleApp.VisualChecksTest do
   use ExUnit.Case, async: false
 
-  alias SampleApp.CommonVisualExtended, as: Visual
+  alias SampleApp.VisualChecks, as: Visual
   alias LovyanGFX.NullBackend
 
   test "all pages normalize using the common drawing API" do
@@ -27,12 +27,12 @@ defmodule SampleApp.CommonVisualExtendedTest do
     assert :ok = SampleApp.moving_icons()
 
     for page <- Visual.pages() do
-      assert :ok = SampleApp.common_visual_extended(page)
+      assert :ok = SampleApp.visual_check(page)
       assert %{rotation: 0, sprites: sprites, moving_icons_started?: false} = NullBackend.state()
       assert sprites == %{}
     end
 
-    assert {:error, {:unknown_visual_page, :unknown}} = SampleApp.common_visual_extended(:unknown)
+    assert {:error, {:unknown_visual_page, :unknown}} = SampleApp.visual_check(:unknown)
     assert :ok = SampleApp.basic_ops()
   end
 end

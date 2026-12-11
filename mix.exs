@@ -59,9 +59,8 @@ defmodule LovyanGFX.MixProject do
         "LICENSE",
         "README.md",
         "CHANGELOG.md",
-        "docs/migration-guide.md",
-        "docs/common-api-guide.md",
-        "docs/api-compatibility.md",
+        "docs/api-guide.md",
+        "docs/reference.md",
         "docs/font-coverage.md",
         "docs/font-coverage.txt",
         "docs/visual-extended.md",
@@ -81,9 +80,8 @@ defmodule LovyanGFX.MixProject do
       extras: [
         "README.md",
         "CHANGELOG.md",
-        "docs/migration-guide.md",
-        "docs/common-api-guide.md",
-        "docs/api-compatibility.md",
+        "docs/api-guide.md",
+        "docs/reference.md",
         "docs/font-coverage.md",
         "docs/font-coverage.txt",
         "docs/visual-extended.md"

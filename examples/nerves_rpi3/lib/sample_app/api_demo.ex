@@ -1,6 +1,6 @@
-defmodule SampleApp.CommonDrawing do
+defmodule SampleApp.ApiDemo do
   @moduledoc """
-  AtomLGFX と LovyanGFX Elixir で共用する静止画の描画命令です。
+  LovyanGFX の描画 API を確認する静止画デモです。
 
   初期化済みの専用デモ画面で、未使用のスプライト ID 1、2 を使用します。
   """
@@ -14,7 +14,7 @@ defmodule SampleApp.CommonDrawing do
               into: <<>>,
               do: <<color::little-16>>
 
-  @doc "画面中央に共通描画命令を配置します。"
+  @doc "画面中央に描画 API のデモを配置します。"
   def commands(width, height)
       when is_integer(width) and width in @width..32767 and is_integer(height) and
              height in @height..32767 do
@@ -29,7 +29,7 @@ defmodule SampleApp.CommonDrawing do
        {:set_text_color, :white},
        {:set_text_size, 2},
        {:set_text_datum, :top_center},
-       {:draw_string, "COMMON API", x + 100, y + 8},
+       {:draw_string, "API DEMO", x + 100, y + 8},
        {:fill_rect, x + 16, y + 32, 48, 18, :red},
        {:fill_rect, x + 76, y + 32, 48, 18, :green},
        {:fill_rect, x + 136, y + 32, 48, 18, :blue},

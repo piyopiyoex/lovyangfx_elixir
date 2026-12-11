@@ -1,8 +1,8 @@
-defmodule SampleApp.CommonDrawingTest do
+defmodule SampleApp.ApiDemoTest do
   use ExUnit.Case, async: false
 
   alias LovyanGFX.NullBackend
-  alias SampleApp.CommonDrawing
+  alias SampleApp.ApiDemo
 
   setup do
     :ok = SampleApp.stop()
@@ -16,19 +16,19 @@ defmodule SampleApp.CommonDrawingTest do
     :ok
   end
 
-  test "共通サンプルの命令列を正規化できる" do
+  test "API デモの命令列を正規化できる" do
     for {width, height} <- [{200, 144}, {320, 240}, {480, 320}, {800, 480}] do
-      assert {:ok, commands} = CommonDrawing.commands(width, height)
+      assert {:ok, commands} = ApiDemo.commands(width, height)
       assert {:ok, _normalized} = LovyanGFX.Command.normalize(commands)
     end
 
     assert {:error, {:unsupported_display_size, {199, 144}}} =
-             CommonDrawing.commands(199, 144)
+             ApiDemo.commands(199, 144)
   end
 
-  test "既存デモを停止して共通サンプルを描画し、スプライトを解放する" do
+  test "既存デモを停止してAPI デモを描画し、スプライトを解放する" do
     assert :ok = SampleApp.moving_icons()
-    assert :ok = SampleApp.common_drawing()
+    assert :ok = SampleApp.api_demo()
     state = NullBackend.state()
     refute state.moving_icons_started?
     assert state.sprites == %{}
