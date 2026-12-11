@@ -11,14 +11,6 @@ defmodule LovyanGFX do
   `/dev/fb0`, and detach the framebuffer console if needed.
   """
 
-  @doc false
-  @deprecated "Use init/0 or init/1 instead"
-  def start(opts \\ []) do
-    with {:ok, normalized_opts} <- LovyanGFX.Options.normalize_display(opts) do
-      LovyanGFX.Backend.impl().start(normalized_opts)
-    end
-  end
-
   @doc "Initialize the display explicitly; repeated initialization returns an error."
   def init(opts \\ []) do
     case normalize_init_options(opts) do
