@@ -70,9 +70,33 @@ class SpriteFramebufferPanel : public lgfx::Panel_fb {
   // passed by LGFXBase are already clipped in logical screen space.
   void writeImage(uint_fast16_t x, uint_fast16_t y, uint_fast16_t w,
                   uint_fast16_t h, lgfx::pixelcopy_t* param, bool use_dma) override {
+    // LovyanGFX's pixelcopy_t palette dispatch has no ARGB8888 destination
+    // specialization. For palette-backed sprites it therefore leaves
+    // fp_copy null, although the source palette is stored as bgr888_t.
+    // Supply the matching BGRA8888 converter before falling back to Panel_fb,
+    // whose writeImage implementation calls fp_copy without a null check.
+    if (param->dst_depth == lgfx::color_depth_t::argb8888_4Byte &&
+        param->palette && !param->fp_copy) {
+      param->fp_copy = lgfx::pixelcopy_t::copy_palette_affine<
+          lgfx::bgra8888_t, lgfx::bgr888_t>;
+      if (!param->fp_skip) {
+        param->fp_skip = lgfx::pixelcopy_t::skip_bit_affine;
+      }
+    }
+
+    // Never delegate an unsupported ARGB8888 pixelcopy to Panel_fb with a
+    // null callback. A missing conversion is safer as a visible diagnostic
+    // than as a native null-function-pointer call that can terminate the VM.
+    if (param->dst_depth == lgfx::color_depth_t::argb8888_4Byte &&
+        (!param->fp_copy || !param->fp_skip)) {
+      fprintf(stderr,
+              "LovyanGFX framebuffer: missing ARGB8888 pixelcopy (src_bits=%u, palette=%p)\n",
+              static_cast<unsigned>(param->src_bits), param->palette);
+      return;
+    }
+
     if (!can_blit_rgb565_image() ||
-        param->dst_depth != lgfx::color_depth_t::argb8888_4Byte ||
-        !param->fp_copy || !param->fp_skip) {
+        param->dst_depth != lgfx::color_depth_t::argb8888_4Byte) {
       lgfx::Panel_fb::writeImage(x, y, w, h, param, use_dma);
       return;
     }
@@ -81,6 +105,14 @@ class SpriteFramebufferPanel : public lgfx::Panel_fb {
 
     constexpr uint32_t chunk_size = 64;
     lgfx::bgra8888_t converted[chunk_size];
+    // Upstream RGB332 -> bgra8888_t truncates the red expansion before
+    // shifting it into place. Use the correct RGB332 -> argb8888_t converter
+    // for this source instead; both representations expose RGB accessors.
+    // Keep the existing sampling, clipping and transparency behavior.
+    const bool rgb332_source =
+        param->src_depth == lgfx::color_depth_t::rgb332_1Byte &&
+        !param->palette;
+    lgfx::argb8888_t converted_rgb332[chunk_size];
     const uint32_t src_x = param->src_x32;
     const uint32_t src_y = param->src_y32;
     for (uint_fast16_t row = 0; row < h; ++row) {
@@ -91,13 +123,18 @@ class SpriteFramebufferPanel : public lgfx::Panel_fb {
         uint32_t pos = 0;
         while (pos < count) {
           const uint32_t first = pos;
-          pos = param->fp_copy(converted, pos, count, param);
+          if (rgb332_source) {
+            pos = lgfx::pixelcopy_t::copy_rgb_affine<
+                lgfx::argb8888_t, lgfx::rgb332_t>(
+                    converted_rgb332, pos, count, param);
+          } else {
+            pos = param->fp_copy(converted, pos, count, param);
+          }
           for (uint32_t i = first; i < pos; ++i) {
             auto* dest = logical_bgra_pixel(x + col + i, y + row);
-            const auto& pixel = converted[i];
-            dest[0] = pixel.B8();
-            dest[1] = pixel.G8();
-            dest[2] = pixel.R8();
+            dest[0] = rgb332_source ? converted_rgb332[i].B8() : converted[i].B8();
+            dest[1] = rgb332_source ? converted_rgb332[i].G8() : converted[i].G8();
+            dest[2] = rgb332_source ? converted_rgb332[i].R8() : converted[i].R8();
             dest[3] = 255;
           }
           if (pos < count) pos = param->fp_skip(pos, count, param);

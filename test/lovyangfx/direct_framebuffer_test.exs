@@ -34,6 +34,38 @@ defmodule LovyanGFX.DirectFramebufferTest do
   ])
   """
 
+  @render_low_depth_palette """
+  [path, depth] = System.argv()
+  #{@seed_framebuffer}
+  depth = String.to_integer(depth)
+
+  # Seed a blue visible-area background directly in the fixture file. Avoid
+  # Panel_fb.fillScreen here: upstream fill writes ignore fb x/y offsets.
+  {:ok, fd} = :file.open(path, [:read, :write, :raw, :binary])
+  blue_row = :binary.copy(<<255, 0, 0, 255>>, 140)
+  for y <- 0..39 do
+    :ok = :file.pwrite(fd, #{@offset} + y * #{@stride}, blue_row)
+  end
+  :ok = :file.close(fd)
+
+  :ok = LovyanGFX.render([
+    {:create_sprite, :palette, 48, 24, depth},
+    {:target, :palette},
+    {:fill_screen, :black},
+    {:fill_rect, 12, 0, 24, 24, :white},
+    {:target, :screen},
+    {:push_sprite, :palette, 4, 5},
+    {:create_sprite, :composed, 48, 24, 16},
+    {:target, :composed},
+    {:fill_screen, :blue},
+    {:push_sprite, :palette, 0, 0},
+    {:target, :screen},
+    {:push_sprite, :composed, 60, 5},
+    {:delete_sprite, :composed},
+    {:delete_sprite, :palette}
+  ])
+  """
+
   @render_rgb565 """
   [path, swap, rotation] = System.argv()
   :ok = LovyanGFX.init(width: 320, height: 241, framebuffer: path, swap_bytes: swap == "true")
@@ -120,6 +152,25 @@ defmodule LovyanGFX.DirectFramebufferTest do
   test "opaque RGB565 sprite preserves BGRA colors, clipping, offsets and stride", ctx do
     run_native(ctx, @render_sprite, [ctx.path])
     assert_palette_frame(File.read!(ctx.path))
+  end
+
+  test "1/2/4/8-bit palette sprites render to and compose into a direct BGRA32 framebuffer",
+       ctx do
+    for depth <- [1, 2, 4, 8] do
+      run_native(ctx, @render_low_depth_palette, [ctx.path, to_string(depth)])
+      frame = File.read!(ctx.path)
+      pixel = fn x, y -> binary_part(frame, @offset + y * @stride + x * 4, 4) end
+
+      assert pixel.(4, 5) == <<0, 0, 0, 255>>
+      assert pixel.(16, 5) == <<255, 255, 255, 255>>
+      assert pixel.(40, 5) == <<0, 0, 0, 255>>
+      assert pixel.(52, 5) == <<255, 0, 0, 255>>
+      assert pixel.(60, 5) == <<0, 0, 0, 255>>
+      assert pixel.(72, 5) == <<255, 255, 255, 255>>
+      assert pixel.(96, 5) == <<0, 0, 0, 255>>
+      assert pixel.(108, 5) == <<255, 0, 0, 255>>
+      assert_padding_untouched(frame)
+    end
   end
 
   test "LE RGB565 image preserves BGRA colors, clipping, offsets and stride", ctx do
