@@ -18,6 +18,7 @@ LovyanGFX Elixir の初回公開版です。Linux framebuffer を Elixir から�
 - 新規コードでは明示的な `init` / `close` を使用します。従来の `start/0,1` は互換 API として維持します。
 - 共通スプライト ID は整数 1..254 とし、各 `render` は `:screen` から開始します。名前付き ID などの既存拡張は維持します。
 - 共通の `push_rgb565` は little-endian RGB565、行優先、行間 padding なしの入力形式です。従来の `push_image` は従来の形式を維持します。
+- buffered RGB565 framebuffer mode では stride、byte order、画面出力の回転を設定できます。
 
 ### 修正
 
