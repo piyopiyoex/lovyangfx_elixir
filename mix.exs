@@ -60,7 +60,7 @@ defmodule LovyanGFX.MixProject do
         "README.md",
         "CHANGELOG.md",
         "docs/api-guide.md",
-        "docs/api-reference.md",
+        "docs/reference.md",
         "docs/font-coverage.md",
         "docs/font-coverage.txt",
         "docs/visual-extended.md",
@@ -81,7 +81,7 @@ defmodule LovyanGFX.MixProject do
         "README.md",
         "CHANGELOG.md",
         "docs/api-guide.md",
-        "docs/api-reference.md",
+        "docs/reference.md",
         "docs/font-coverage.md",
         "docs/font-coverage.txt",
         "docs/visual-extended.md"

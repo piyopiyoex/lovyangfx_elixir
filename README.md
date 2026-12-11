@@ -62,7 +62,7 @@ alias LovyanGFX, as: LGFX
 
 - [API ガイド](docs/api-guide.md) — 初期化から描画までの基本的な使い方。
 - [HexDocs](https://hexdocs.pm/lovyangfx_elixir/) — 関数とモジュールのドキュメント。
-- [API リファレンス](docs/api-reference.md) — 関数、描画命令、色、フォント、エラー。
+- [API リファレンス](docs/reference.md) — 関数、描画命令、色、フォント、エラー。
 - [表示確認デモ](docs/visual-extended.md) — 回転、色深度、スプライト変形の確認方法。
 - [日本語フォント](docs/font-coverage.md) — 収録文字と保証範囲。
 - [Nerves Quickstart](https://github.com/piyopiyoex/lovyangfx_elixir/tree/v0.1.0/examples/nerves_rpi3) — Raspberry Pi 3 での構築、起動、タッチ操作、OTA 更新。

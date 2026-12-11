@@ -85,7 +85,7 @@ alias LovyanGFX, as: LGFX
 ])
 ```
 
-文字の基準位置には `:top_left`、`:middle_center`、`:bottom_right`、`:baseline_left` など、12種類の位置を指定できます。全ての位置名は [API リファレンス](api-reference.md#文字の基準位置) を参照してください。
+文字の基準位置には `:top_left`、`:middle_center`、`:bottom_right`、`:baseline_left` など、12種類の位置を指定できます。全ての位置名は [API リファレンス](reference.md#文字の基準位置) を参照してください。
 
 ## スプライトを使う
 
@@ -143,11 +143,11 @@ LGFX.rotation()
 - `{:sprite_not_found, id}` — 指定したスプライトが存在しない。
 - `{:unsupported_font, :jp}` — 日本語フォントを利用できない構成。
 
-その他の関数・命令・引数は [API リファレンス](api-reference.md) を参照してください。
+その他の関数・命令・引数は [API リファレンス](reference.md) を参照してください。
 
 ## 次に読むもの
 
-- [API リファレンス](api-reference.md)
+- [API リファレンス](reference.md)
 - [日本語フォント](font-coverage.md)
 - [表示確認デモ](visual-extended.md)
 - [Nerves Quickstart](https://github.com/piyopiyoex/lovyangfx_elixir/tree/v0.1.0/examples/nerves_rpi3)
