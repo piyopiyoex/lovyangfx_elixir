@@ -2,6 +2,8 @@
 
 対象: 共通 API 整合化の未リリース変更（[PR #13](https://github.com/piyopiyoex/lovyangfx_elixir/pull/13)）。既存の v0.1.0 に新 API がすべて含まれるという意味ではありません。共通仕様は [api-compatibility.md](https://github.com/piyopiyoex/lovyangfx_elixir/blob/main/docs/api-compatibility.md)、検証状況は [ロードマップ](https://github.com/piyopiyoex/lovyangfx_elixir/blob/main/docs/api-alignment-roadmap.md) を参照してください。
 
+共通 API を初めて使う場合は、先に [共通 API ガイド](common-api-guide.md) を読んでください。この文書は既存コードを新しい facade へ移行するときの差分を説明します。
+
 ## LovyanGFX Elixir 固有の移行
 
 | 従来の API・動作 | 新 API・注意点 |

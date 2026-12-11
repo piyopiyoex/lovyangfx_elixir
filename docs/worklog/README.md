@@ -1,6 +1,20 @@
 # 作業記録
 
-実装や実機検証の経緯を日付付きで残します。確認済みの事実と未確認事項を区別します。
+作業記録は、実装や実機検証の「経緯・根拠・未確認事項」を残す開発者向け資料です。利用者向けの手順は [共通 API ガイド](../common-api-guide.md) と [Nerves Quickstart](../../examples/nerves_rpi3/README.md) を参照してください。
+
+## 共通 API 整合化
+
+| 日付 | 内容 |
+| --- | --- |
+| 2026-12-10 | [共通 API 整合化の実装記録](2026-12-10-api-alignment.md) |
+| 2026-12-10 | [共通 API の Raspberry Pi 3 実機検証](2026-12-10-api-alignment-hardware-validation.md) |
+| 2026-12-10 | [共通描画サンプルと両プラットフォーム検証](2026-12-10-common-drawing-sample.md) |
+| 2026-12-11 | [日本語フォントの追加適合性検証](2026-12-11-font-coverage.md) |
+| 2026-12-11 | [低色深度 framebuffer の crash investigation と修正](20261211-nerves-low-depth-palette-framebuffer.md) |
+
+Phase 1〜4 の逐次メモは上の実装記録に統合しました。個々の変更履歴は Git commit history に残っています。
+
+## Quickstart の改善
 
 | 日付 | 内容 |
 | --- | --- |
@@ -11,9 +25,3 @@
 | 2026-12-10 | [旧 Nerves デモとの整合性と描画回帰検証](20261210-quickstart-demo-parity.md) |
 | 2026-12-10 | [Quickstart の二画面構成とタッチ操作](20261210-quickstart-touch-navigation.md) |
 | 2026-12-10 | [開発用 justfile の追加](20261210-justfile.md) |
-| 2026-12-10 | [共通 API 整合化 Phase 1](2026-12-10-api-alignment-phase1.md) |
-| 2026-12-10 | [共通 API 整合化 Phase 2](2026-12-10-api-alignment-phase2.md) |
-| 2026-12-10 | [共通 API 整合化 Phase 3](2026-12-10-api-alignment-phase3.md) |
-| 2026-12-10 | [共通 API 整合化 Phase 4](2026-12-10-api-alignment-phase4.md) |
-| 2026-12-10 | [共通 API の Raspberry Pi 3 実機検証](2026-12-10-api-alignment-hardware-validation.md) |
-| 2026-12-10 | [共通描画サンプル（Phase 5）](2026-12-10-common-drawing-sample.md) |

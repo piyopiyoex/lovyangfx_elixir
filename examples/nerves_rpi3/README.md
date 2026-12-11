@@ -2,6 +2,8 @@
 
 Raspberry Pi と DSI ディスプレイを使い、Elixir から文字や図形を描画する独立した Nerves アプリです。起動すると BasicOps を表示します。色・図形・文字・画面の向き・sprite の描画を一画面で確認でき、タッチまたは IEx で独立した MovingIcons アニメーションに切り替えられます。
 
+共通 facade の使い方は [共通 API ガイド](../../docs/common-api-guide.md)、このサンプルの構築・OTA・画面切替はこの Quickstart を参照してください。
+
 ## デモ
 
 | BasicOps | MovingIcons |

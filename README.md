@@ -8,11 +8,30 @@ Nerves を主な利用対象にしていますが、パッケージ自体は Ner
 
 ## できること
 
-- `LovyanGFX.start/1` で framebuffer 描画先を初期化
-- `LovyanGFX.render/1` で描画コマンドをまとめて実行
+- 既存 API: `LovyanGFX.start/1` と `render/1`（公開版 `0.1.0` との互換用）
+- 共通 API（未リリース）: `LovyanGFX.init/1`、`render/2`、`display/0`、`close/0`
 - 図形、文字、画像、スプライトの基本操作
 - `LovyanGFX.Nerves.Renderer` による Nerves 向け起動補助
 - `LovyanGFX.Examples.MovingIcons.Renderer` による smoke test 用デモ
+
+## 共通 API（未リリース）
+
+このブランチでは AtomLGFX と描画命令を共有するトップレベル facade を追加しています。公開済み `0.1.0` の利用者は従来の `start/1` API を引き続き使用できます。共通 API は統合 PR #13 の未リリース変更です。
+
+~~~elixir
+alias LovyanGFX, as: LGFX
+
+:ok = LGFX.init(width: 800, height: 480, framebuffer: "/dev/fb0")
+:ok = LGFX.render([
+  {:fill_screen, :black},
+  {:set_font, :ascii},
+  {:set_text_color, :white},
+  {:draw_string, "Hello LovyanGFX", 16, 16}
+])
+:ok = LGFX.close()
+~~~
+
+共通 API の考え方と命令例は [共通 API ガイド](docs/common-api-guide.md)、既存コードからの変更点は [移行ガイド](docs/migration-guide.md) を参照してください。Linux framebuffer の準備、ドライバー読み込み、console の切り離しは引き続き Nerves アプリ側の責務です。
 
 ## このパッケージがやらないこと
 

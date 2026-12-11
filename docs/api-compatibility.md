@@ -1,7 +1,7 @@
 # LovyanGFX 共通 Elixir API 仕様
 
 - 仕様バージョン: 1.0-draft
-- 状態: 基本方針合意済み・実装中（全項目の実装済みを意味しない）
+- 状態: コア API 実装・主要環境で検証済み。仕様は draft であり、全項目の完全実装や全デバイスでの互換性を保証しない
 - 正本: [AtomLGFX](https://github.com/piyopiyoex/atomlgfx/blob/main/docs/api-compatibility.md)
 - 関連: [AtomLGFX #17](https://github.com/piyopiyoex/atomlgfx/issues/17) / [LovyanGFX Elixir #5](https://github.com/piyopiyoex/lovyangfx_elixir/issues/5)
 - 上流基準: [LovyanGFX 1.3.0 enum.hpp](https://github.com/lovyan03/LovyanGFX/blob/1.3.0/src/lgfx/v1/misc/enum.hpp)（1.3.1 の同ファイルも同一の Git blob: `9a6ad28ae9bbead1b5195db188b1e24d80f490d2`）
