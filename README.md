@@ -31,7 +31,7 @@ alias LovyanGFX, as: LGFX
 :ok = LGFX.close()
 ~~~
 
-共通 API の考え方と命令例は [共通 API ガイド](docs/common-api-guide.md)、既存コードからの変更点は [移行ガイド](docs/migration-guide.md) を参照してください。Linux framebuffer の準備、ドライバー読み込み、console の切り離しは引き続き Nerves アプリ側の責務です。
+共通 API の考え方と命令例は [共通 API ガイド](docs/common-api-guide.md)、既存コードからの変更点は [移行ガイド](docs/migration-guide.md) を参照してください。文書全体の入口は [ドキュメント案内](docs/README.md) です。Linux framebuffer の準備、ドライバー読み込み、console の切り離しは引き続き Nerves アプリ側の責務です。
 
 ## このパッケージがやらないこと
 
@@ -46,7 +46,7 @@ alias LovyanGFX, as: LGFX
 
 ## インストール
 
-Hex 公開後は、[`lovyangfx_elixir`](https://hex.pm/packages/lovyangfx_elixir) を `mix.exs` の依存関係に追加できます。
+公開版 `0.1.0` を使う場合は、[`lovyangfx_elixir`](https://hex.pm/packages/lovyangfx_elixir) を `mix.exs` の依存関係に追加できます。
 
 ```elixir
 defp deps do
@@ -67,7 +67,9 @@ LovyanGFX のソースは `c_src/vendor/lovyangfx` に取得して利用しま�
 - ディレクトリがなければビルド時に `1.3.1` を取得します
 - 既存のソースを更新する場合は `tools/update_lovyangfx 1.3.1` を実行してください
 
-## 基本的な使い方
+## 基本的な使い方（公開版 0.1.0 の旧 API）
+
+以下は既存アプリとの互換用 API の例です。新しい共通 facade を使う場合は、上の [共通 API ガイド](docs/common-api-guide.md) を参照してください。
 
 ```elixir
 LovyanGFX.start(width: 800, height: 480, framebuffer: "/dev/fb0")
