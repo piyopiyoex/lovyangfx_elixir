@@ -29,7 +29,7 @@ Nerves と AtomVM では初期化設定、native backend、デバイス能力が
 | Raspberry Pi 3 | D1/D2/D4/D8/D16/D24/T、R0〜R7 の実機表示を確認 |
 | 既存デモ | BasicOps → MovingIcons → BasicOps の実機回帰成功 |
 | Firmware | ARMv7 build / OTA 成功、Valid (A)、boot ID 維持 |
-| CI | [GitHub Actions #59](https://github.com/piyopiyoex/lovyangfx_elixir/actions/runs/48708988498) の3 job成功 |
+| CI | 最新の結果は [統合 PR #13 の Checks](https://github.com/piyopiyoex/lovyangfx_elixir/pull/13/checks) を参照 |
 
 実機検証は記載した Pi 3 / 公式7インチ DSI / direct BGRA32 構成に対するもの。全 framebuffer 形式、全入力境界、全機種での互換性を保証しない。D1 の修正前クラッシュは確認したが、クラッシュ時の backtrace がなく、リセットに至る正確な機序は未確定。
 
