@@ -43,7 +43,7 @@ flowchart TD
 
 - Nerves システムは Linux、Erlang runtime、ディスプレイドライバーなどを提供します。
 - このアプリはルートの `lovyangfx_elixir` を path dependency (`../..`) として参照します。`elixir_make` が対象環境向けの NIF を構築します。
-- `mix firmware` はシステムとアプリケーションを一つの `.fw` にまとめます。Nerves はシステムとアプリケーションを一つの `.fw` ファイルにまとめます。
+- `mix firmware` はシステムとアプリケーションを一つの `.fw` ファイルにまとめます。
 - ホストでは `NullBackend` が描画コマンドを記録します。画面のない PC でも開発できますが、実際の画素は描画しません。
 
 ## 準備
