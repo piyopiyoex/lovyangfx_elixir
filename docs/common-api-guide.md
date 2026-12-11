@@ -142,7 +142,7 @@ render は命令を上から順番に実行します。通常は最後に自動�
 push_rgb565 は little-endian RGB565 の画素列を選択中のターゲットへ転送します。行優先、行間 padding なしで、必要なバイト数は width × height × 2 です。
 
 ~~~elixir
-alias LovyanGFX.Color
+alias AtomLGFX.Color
 
 pixels = Color.pixels_le([0xF800, 0x07E0]) # 赤、緑の2画素
 :ok = LGFX.render([
@@ -174,5 +174,5 @@ pixels = Color.pixels_le([0xF800, 0x07E0]) # 赤、緑の2画素
 - [共通 API 仕様](api-compatibility.md) — 命令、入力範囲、エラー契約の詳細。
 - [移行ガイド](migration-guide.md) — 旧 API から移行するときの注意点。
 - [拡張デモ](visual-extended.md) — 回転、色深度、変形の期待結果と確認方法。
-- [LovyanGFX Nerves Quickstart](../examples/nerves_rpi3/README.md) — Raspberry Pi 3 の実機サンプル。
-- [AtomLGFX Getting Started](https://github.com/piyopiyoex/atomlgfx/blob/main/docs/getting-started.md) — ESP32 firmware と AVM の構築・書き込み。
+- [AtomLGFX Getting Started](https://github.com/piyopiyoex/atomlgfx/blob/main/docs/getting-started.md) — ESP32 firmware と AVM を構築・書き込む。
+- [LovyanGFX Nerves Quickstart](https://github.com/piyopiyoex/lovyangfx_elixir/tree/main/examples/nerves_rpi3) — Raspberry Pi 3 の実機サンプル。
