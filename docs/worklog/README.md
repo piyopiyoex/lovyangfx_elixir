@@ -26,3 +26,9 @@ Phase 1〜4 の逐次メモは上の実装記録に統合しました。個々�
 | 2026-12-10 | [旧 Nerves デモとの整合性と描画回帰検証](20261210-quickstart-demo-parity.md) |
 | 2026-12-10 | [Quickstart の二画面構成とタッチ操作](20261210-quickstart-touch-navigation.md) |
 | 2026-12-10 | [開発用 justfile の追加](20261210-justfile.md) |
+
+## CI・品質検査
+
+| 日付 | 内容 |
+| --- | --- |
+| 2026-12-11 | [CI 基盤の整備](2026-12-11-ci-alignment.md) |
