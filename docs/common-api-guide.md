@@ -158,14 +158,14 @@ pixels = Color.pixels_le([0xF800, 0x07E0]) # 赤、緑の2画素
 
 | 状況 | reason |
 | --- | --- |
-| まだ init していない | :not_initialized |
-| すでに init 済み | :already_initialized |
-| メモリ確保に失敗 | :out_of_memory |
-| スプライト ID がない | {:sprite_not_found, id} |
-| ID が重複 | {:sprite_already_exists, id} |
-| 選択中のスプライトを削除 | {:sprite_in_use, id} |
-| 不正な描画命令 | {:invalid_command, command} |
-| 日本語フォントが未搭載 | {:unsupported_font, :jp} |
+| まだ init していない | `:not_initialized` |
+| すでに init 済み | `:already_initialized` |
+| メモリ確保に失敗 | `:out_of_memory` |
+| スプライト ID がない | `{:sprite_not_found, id}` |
+| ID が重複 | `{:sprite_already_exists, id}` |
+| 選択中のスプライトを削除 | `{:sprite_in_use, id}` |
+| 不正な描画命令 | `{:invalid_command, command}` |
+| 日本語フォントが未搭載 | `{:unsupported_font, :jp}` |
 
 エラー理由は文字列ではなく atom / tuple で判定してください。未分類の native エラーは native_error として返る場合があります。すべての環境固有エラーが完全に統一されたわけではありません。
 
