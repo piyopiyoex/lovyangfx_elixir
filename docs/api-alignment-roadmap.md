@@ -1,6 +1,6 @@
 # 共通 API 整合化ロードマップ
 
-状態: コア API の実装と主要環境での検証を完了。統合 PR はレビュー待ち。未検証の境界条件・別機種・性能課題は後続 Issue で管理する。
+状態: コア API は実装済みで、統合 PR #13 は main にマージ済み。LovyanGFX Elixir v0.1.0 に含める初回公開候補です。未検証の境界条件・別機種・性能課題は後続 Issue で管理します。
 
 - 親 Issue: [#5](https://github.com/piyopiyoex/lovyangfx_elixir/issues/5)
 - 統合 PR: [#13](https://github.com/piyopiyoex/lovyangfx_elixir/pull/13)
