@@ -2,6 +2,17 @@
 
 状態: Phase 1〜4 の初期実装と Raspberry Pi 3 の主要共通 API 実機検証済み。Phase 5 の主要検証・移行ガイド整備済み。最終レビューで発見した数値引数の事前検証を修正し、後続課題を Issue に分離した。親 Issue: #5。統合 PR: #13。共通仕様: [api-compatibility.md](api-compatibility.md)。
 
+## 追加検証状況（2026-12-11）
+
+以下は前日の検証記録に対する追記である。
+
+- `eb916f8` の修正後、ライブラリ66件成功（4件除外）、SampleApp 26件成功、日本語保証文字集合464文字の検査成功、HexDocs 生成成功。
+- Pi 3 / direct BGRA32 で D1 実行時の再起動を調査し、パレット変換コールバックの不足および RGB332 変換の問題を NIF 側で修正した。
+- 修正後の ARMv7 NIF のビルドと OTA 更新が成功。D1/D2/D4/D8/D16/D24/T の API 呼び出しはすべて `:ok`。firmware は `:validated`、boot ID は検証前後で一致した。
+- 修正前の全8回転方向の目視確認は成功している。修正後の全15ページの目視結果と BasicOps / MovingIcons の実機回帰は未記録。
+- 共通仕様、最小保証文字集合、共通描画および共通拡張デモのソースは AtomLGFX 側 `bac60d3` と同一の Git blob である。
+- 既存の後続 Issue は維持する。詳細は [低色深度の実機検証記録](worklog/20261211-nerves-low-depth-palette-framebuffer.md) と [拡張デモ](visual-extended.md) を参照する。
+
 | 段階 | 対応 | 状況 |
 | --- | --- | --- |
 | Phase 1 | 色・datum の基準確定、修正、適合テスト | 初期実装・ホスト検証・Pi 3 の代表色と datum 12 種の目視確認済み |
