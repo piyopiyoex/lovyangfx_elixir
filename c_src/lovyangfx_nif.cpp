@@ -22,6 +22,7 @@
 #include <string>
 #include <vector>
 #include <memory>
+#include <new>
 #include <unordered_map>
 
 #include <fcntl.h>
@@ -33,9 +34,17 @@
 class SpriteFramebufferPanel : public lgfx::Panel_fb {
  public:
   bool can_blit_rgb565() const {
-    const size_t end_x = static_cast<size_t>(_var_info.xoffset) + _width;
-    const size_t end_y = static_cast<size_t>(_var_info.yoffset) + _height;
-    return _fbp && _fbp != MAP_FAILED && _internal_rotation == 0 &&
+    return _internal_rotation == 0 && can_blit_rgb565_image();
+  }
+
+ private:
+  bool can_blit_rgb565_image() const {
+    const bool transposed = (_internal_rotation & 1) != 0;
+    const size_t physical_width = transposed ? _height : _width;
+    const size_t physical_height = transposed ? _width : _height;
+    const size_t end_x = static_cast<size_t>(_var_info.xoffset) + physical_width;
+    const size_t end_y = static_cast<size_t>(_var_info.yoffset) + physical_height;
+    return _fbp && _fbp != MAP_FAILED &&
            _var_info.bits_per_pixel == 32 &&
            _fix_info.type == FB_TYPE_PACKED_PIXELS &&
            _fix_info.visual == FB_VISUAL_TRUECOLOR &&
@@ -48,37 +57,151 @@ class SpriteFramebufferPanel : public lgfx::Panel_fb {
            (_var_info.transp.length == 0 ||
             (_var_info.transp.offset == 24 && _var_info.transp.length == 8 &&
              !_var_info.transp.msb_right)) &&
-           _width <= _var_info.xres && _height <= _var_info.yres &&
+           physical_width <= _var_info.xres && physical_height <= _var_info.yres &&
            end_x <= _var_info.xres_virtual && end_y <= _var_info.yres_virtual &&
            _fix_info.line_length > 0 && end_x * 4 <= _fix_info.line_length &&
            end_y <= static_cast<size_t>(_screensize) / _fix_info.line_length;
   }
 
-  // Only opaque, unrotated RGB565 sprites use this path. Clip in signed
-  // arithmetic before calculating addresses (including negative destinations).
+ public:
+  // LovyanGFX's bgra8888_t is stored as A,R,G,B, not Linux B,G,R,A.
+  // Keep its pixelcopy/affine sampling and key-color skipping, but convert
+  // each written run before touching the mapped framebuffer. Coordinates
+  // passed by LGFXBase are already clipped in logical screen space.
+  void writeImage(uint_fast16_t x, uint_fast16_t y, uint_fast16_t w,
+                  uint_fast16_t h, lgfx::pixelcopy_t* param, bool use_dma) override {
+    // LovyanGFX's pixelcopy_t palette dispatch has no ARGB8888 destination
+    // specialization. For palette-backed sprites it therefore leaves
+    // fp_copy null, although the source palette is stored as bgr888_t.
+    // Supply the matching BGRA8888 converter before falling back to Panel_fb,
+    // whose writeImage implementation calls fp_copy without a null check.
+    if (param->dst_depth == lgfx::color_depth_t::argb8888_4Byte &&
+        param->palette && !param->fp_copy) {
+      param->fp_copy = lgfx::pixelcopy_t::copy_palette_affine<
+          lgfx::bgra8888_t, lgfx::bgr888_t>;
+      if (!param->fp_skip) {
+        param->fp_skip = lgfx::pixelcopy_t::skip_bit_affine;
+      }
+    }
+
+    // Never delegate an unsupported ARGB8888 pixelcopy to Panel_fb with a
+    // null callback. A missing conversion is safer as a visible diagnostic
+    // than as a native null-function-pointer call that can terminate the VM.
+    if (param->dst_depth == lgfx::color_depth_t::argb8888_4Byte &&
+        (!param->fp_copy || !param->fp_skip)) {
+      fprintf(stderr,
+              "LovyanGFX framebuffer: missing ARGB8888 pixelcopy (src_bits=%u, palette=%p)\n",
+              static_cast<unsigned>(param->src_bits), param->palette);
+      return;
+    }
+
+    if (!can_blit_rgb565_image() ||
+        param->dst_depth != lgfx::color_depth_t::argb8888_4Byte) {
+      lgfx::Panel_fb::writeImage(x, y, w, h, param, use_dma);
+      return;
+    }
+    if (!w || !h || x >= _width || y >= _height ||
+        w > _width - x || h > _height - y) return;
+
+    constexpr uint32_t chunk_size = 64;
+    lgfx::bgra8888_t converted[chunk_size];
+    // Upstream RGB332 -> bgra8888_t truncates the red expansion before
+    // shifting it into place. Use the correct RGB332 -> argb8888_t converter
+    // for this source instead; both representations expose RGB accessors.
+    // Keep the existing sampling, clipping and transparency behavior.
+    const bool rgb332_source =
+        param->src_depth == lgfx::color_depth_t::rgb332_1Byte &&
+        !param->palette;
+    lgfx::argb8888_t converted_rgb332[chunk_size];
+    const uint32_t src_x = param->src_x32;
+    const uint32_t src_y = param->src_y32;
+    for (uint_fast16_t row = 0; row < h; ++row) {
+      param->src_x32 = src_x;
+      param->src_y32 = src_y + (uint32_t(row) << lgfx::pixelcopy_t::FP_SCALE);
+      for (uint32_t col = 0; col < w;) {
+        const uint32_t count = std::min<uint32_t>(chunk_size, w - col);
+        uint32_t pos = 0;
+        while (pos < count) {
+          const uint32_t first = pos;
+          if (rgb332_source) {
+            pos = lgfx::pixelcopy_t::copy_rgb_affine<
+                lgfx::argb8888_t, lgfx::rgb332_t>(
+                    converted_rgb332, pos, count, param);
+          } else {
+            pos = param->fp_copy(converted, pos, count, param);
+          }
+          for (uint32_t i = first; i < pos; ++i) {
+            auto* dest = logical_bgra_pixel(x + col + i, y + row);
+            dest[0] = rgb332_source ? converted_rgb332[i].B8() : converted[i].B8();
+            dest[1] = rgb332_source ? converted_rgb332[i].G8() : converted[i].G8();
+            dest[2] = rgb332_source ? converted_rgb332[i].R8() : converted[i].R8();
+            dest[3] = 255;
+          }
+          if (pos < count) pos = param->fp_skip(pos, count, param);
+        }
+        col += count;
+      }
+    }
+    // Preserve the upstream row-advance convention for the caller.
+    param->src_x32 = src_x;
+    param->src_y32 = src_y + (uint32_t(h) << lgfx::pixelcopy_t::FP_SCALE);
+  }
+
+  // A 16-bit LGFX sprite stores swap565_t pixels without row padding.
   bool blit_rgb565(LGFX_Sprite& sprite, int32_t x, int32_t y) {
     if (!can_blit_rgb565() || sprite.getRotation() != 0 ||
         sprite.getColorDepth() != lgfx::color_depth_t::rgb565_2Byte ||
         !sprite.getBuffer()) return false;
 
-    const int64_t sw = sprite.width(), sh = sprite.height();
+    const auto* pixels = static_cast<const lgfx::swap565_t*>(sprite.getBuffer());
+    return blit_rgb565_pixels(sprite.width(), sprite.height(), x, y,
+                             [pixels](size_t i) { return pixels[i]; });
+  }
+
+  // Common image input is explicitly little-endian, even when unaligned.
+  bool blit_rgb565_le(const uint8_t* pixels, int32_t w, int32_t h,
+                      int32_t x, int32_t y) {
+    return blit_rgb565_pixels(w, h, x, y, [pixels](size_t i) {
+      const size_t offset = i * 2u;
+      return lgfx::rgb565_t(uint16_t(pixels[offset]) |
+                            (uint16_t(pixels[offset + 1]) << 8));
+    });
+  }
+
+ private:
+  uint8_t* logical_bgra_pixel(int64_t x, int64_t y) const {
+    const unsigned rotation = _internal_rotation;
+    if ((1u << rotation) & 0b10010110) y = _height - 1 - y;
+    if (rotation & 2) x = _width - 1 - x;
+    if (rotation & 1) std::swap(x, y);
+    return reinterpret_cast<uint8_t*>(_fbp) +
+           (static_cast<size_t>(_var_info.yoffset) + y) * _fix_info.line_length +
+           (static_cast<size_t>(_var_info.xoffset) + x) * 4;
+  }
+
+  // Share clipping and BGRA conversion between opaque sprite and image input.
+  template <typename ReadPixel>
+  bool blit_rgb565_pixels(int32_t w, int32_t h, int32_t x, int32_t y,
+                          ReadPixel read_pixel) {
+    if (!can_blit_rgb565_image() || w <= 0 || h <= 0) return false;
+
+    const int64_t sw = w, sh = h;
     const int64_t left = std::max<int64_t>(0, x);
     const int64_t top = std::max<int64_t>(0, y);
     const int64_t right = std::min<int64_t>(_width, int64_t{x} + sw);
     const int64_t bottom = std::min<int64_t>(_height, int64_t{y} + sh);
     if (left >= right || top >= bottom) return true;
 
-    // A 16-bit LGFX sprite stores swap565_t pixels without row padding.
-    const auto* pixels = static_cast<const lgfx::swap565_t*>(sprite.getBuffer());
+    // Match Panel_fb::drawPixelPreclipped: flip logical axes, then transpose.
+    // Clip in logical coordinates before converting to physical coordinates.
     for (int64_t row = top; row < bottom; ++row) {
-      const auto* source = pixels + (row - y) * sw + (left - x);
-      auto* dest = reinterpret_cast<uint8_t*>(_fbp) +
-                   (static_cast<size_t>(_var_info.yoffset) + row) * _fix_info.line_length +
-                   (static_cast<size_t>(_var_info.xoffset) + left) * 4;
-      for (int64_t col = left; col < right; ++col, ++source, dest += 4) {
-        dest[0] = source->B8();
-        dest[1] = source->G8();
-        dest[2] = source->R8();
+      size_t source = static_cast<size_t>((row - y) * sw + (left - x));
+      for (int64_t col = left; col < right; ++col, ++source) {
+        auto* dest = logical_bgra_pixel(col, row);
+        const auto pixel = read_pixel(source);
+        dest[0] = pixel.B8();
+        dest[1] = pixel.G8();
+        dest[2] = pixel.R8();
         dest[3] = 255;
       }
     }
@@ -105,6 +228,10 @@ class LGFX : public lgfx::LGFX_Device {
   bool can_blit_rgb565() const { return panel_.can_blit_rgb565(); }
   bool blit_rgb565(LGFX_Sprite& sprite, int32_t x, int32_t y) {
     return panel_.blit_rgb565(sprite, x, y);
+  }
+  bool blit_rgb565_le(const uint8_t* pixels, int32_t w, int32_t h,
+                      int32_t x, int32_t y) {
+    return panel_.blit_rgb565_le(pixels, w, h, x, y);
   }
 };
 
@@ -407,7 +534,19 @@ static bool get_binary_string(ErlNifEnv* env, ERL_NIF_TERM term, std::string& ou
 }
 
 static bool get_name(ErlNifEnv* env, ERL_NIF_TERM term, std::string& out) {
-  return get_atom_string(env, term, out) || get_binary_string(env, term, out);
+  unsigned int id = 0;
+  if (enif_get_uint(env, term, &id)) {
+    if (id < 1 || id > 254) return false;
+    out = "i:" + std::to_string(id);
+    return true;
+  }
+
+  std::string name;
+  if (!(get_atom_string(env, term, name) || get_binary_string(env, term, name)) ||
+      name.empty()) return false;
+  // Prefix ALL names to avoid collisions, including literal "i:1".
+  out = name == "screen" ? "screen" : "n:" + name;
+  return true;
 }
 
 static bool get_color(ErlNifEnv* env, ERL_NIF_TERM term, uint32_t* out) {
@@ -442,7 +581,8 @@ static bool get_command_tuple(ErlNifEnv* env, ERL_NIF_TERM term, int* arity, con
 }
 
 static const lgfx::IFont* font_from_name(const std::string& name) {
-  if (name == "font0") return &fonts::Font0;
+  if (name == "ascii" || name == "font0") return &fonts::Font0;
+  if (name == "jp") return &fonts::lgfxJapanGothic_16;
   if (name == "font2") return &fonts::Font2;
   if (name == "font4") return &fonts::Font4;
   if (name == "font6") return &fonts::Font6;
@@ -527,20 +667,29 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
       *error_reason = "invalid_create_sprite_depth";
       return false;
     }
-    if (w <= 0 || h <= 0) {
+    const bool numeric = sprite_name.compare(0, 2, "i:") == 0;
+    if (numeric && arity == 4) depth = 16;
+    if (w <= 0 || h <= 0 || (numeric && (w > 32767 || h > 32767)) ||
+        (depth != 1 && depth != 2 && depth != 4 && depth != 8 && depth != 16 && depth != 24)) {
       *error_reason = "invalid_sprite_size";
+      return false;
+    }
+
+    if (sprite_by_name(sprite_name) != nullptr) {
+      *error_reason = "sprite_already_exists";
       return false;
     }
 
     std::unique_ptr<LGFX_Sprite> sprite;
     if (g_framebuffer_mode == FramebufferMode::Direct) {
-      sprite = std::make_unique<LGFX_Sprite>(g_lcd.get());
+      sprite.reset(new (std::nothrow) LGFX_Sprite(g_lcd.get()));
     } else {
-      sprite = std::make_unique<LGFX_Sprite>();
+      sprite.reset(new (std::nothrow) LGFX_Sprite());
     }
+    if (!sprite) { *error_reason = "out_of_memory"; return false; }
     sprite->setColorDepth(depth);
     if (!sprite->createSprite(w, h)) {
-      *error_reason = "create_sprite_failed";
+      *error_reason = "out_of_memory";
       return false;
     }
     g_sprites[sprite_name] = std::move(sprite);
@@ -552,8 +701,14 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
       *error_reason = "invalid_delete_sprite";
       return false;
     }
-    if (g_current_target == sprite_name) g_current_target = "screen";
-    g_sprites.erase(sprite_name);
+    if (g_current_target == sprite_name) {
+      *error_reason = "sprite_in_use";
+      return false;
+    }
+    if (g_sprites.erase(sprite_name) == 0) {
+      *error_reason = "sprite_not_found";
+      return false;
+    }
     return true;
   }
 
@@ -567,7 +722,7 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
       return true;
     }
     if (sprite_by_name(sprite_name) == nullptr) {
-      *error_reason = "unknown_sprite";
+      *error_reason = "sprite_not_found";
       return false;
     }
     g_current_target = sprite_name;
@@ -580,11 +735,12 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
       return false;
     }
     LGFX_Sprite* sprite = sprite_by_name(sprite_name);
-    if (sprite == nullptr) { *error_reason = "unknown_sprite"; return false; }
-    LovyanGFX* target = screen_target();
+    if (sprite == nullptr) { *error_reason = "sprite_not_found"; return false; }
+    if (g_current_target == sprite_name) { *error_reason = "invalid_sprite_transfer"; return false; }
+    LovyanGFX* target = current_render_target();
     if (target == nullptr) { *error_reason = "display_not_initialized"; return false; }
     // Same pixel-format mismatch as MovingIcons on direct 32-bit fbdev.
-    if (g_framebuffer_mode != FramebufferMode::Direct ||
+    if (g_current_target != "screen" || g_framebuffer_mode != FramebufferMode::Direct ||
         !g_lcd->blit_rgb565(*sprite, x, y)) {
       sprite->pushSprite(target, x, y);
     }
@@ -598,8 +754,9 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
       return false;
     }
     LGFX_Sprite* sprite = sprite_by_name(sprite_name);
-    if (sprite == nullptr) { *error_reason = "unknown_sprite"; return false; }
-    LovyanGFX* target = screen_target();
+    if (sprite == nullptr) { *error_reason = "sprite_not_found"; return false; }
+    if (g_current_target == sprite_name) { *error_reason = "invalid_sprite_transfer"; return false; }
+    LovyanGFX* target = current_render_target();
     if (target == nullptr) { *error_reason = "display_not_initialized"; return false; }
     sprite->pushSprite(target, x, y, rgb565_color(color));
     return true;
@@ -613,16 +770,17 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
       return false;
     }
     LGFX_Sprite* sprite = sprite_by_name(sprite_name);
-    if (sprite == nullptr) { *error_reason = "unknown_sprite"; return false; }
+    if (sprite == nullptr) { *error_reason = "sprite_not_found"; return false; }
+    if (g_current_target == sprite_name) { *error_reason = "invalid_sprite_transfer"; return false; }
     if (arity == 8) {
       if (!get_color(env, tuple[7], &color)) { *error_reason = "invalid_key_color"; return false; }
-      LovyanGFX* target = screen_target();
+      LovyanGFX* target = current_render_target();
       if (target == nullptr) { *error_reason = "display_not_initialized"; return false; }
       sprite->pushRotateZoom(target, static_cast<float>(dst_x), static_cast<float>(dst_y),
                              static_cast<float>(angle), static_cast<float>(zoom_x),
                              static_cast<float>(zoom_y), rgb565_color(color));
     } else {
-      LovyanGFX* target = screen_target();
+      LovyanGFX* target = current_render_target();
       if (target == nullptr) { *error_reason = "display_not_initialized"; return false; }
       sprite->pushRotateZoom(target, static_cast<float>(dst_x), static_cast<float>(dst_y),
                              static_cast<float>(angle), static_cast<float>(zoom_x), static_cast<float>(zoom_y));
@@ -634,6 +792,16 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
   if (target == nullptr) {
     *error_reason = "unknown_target";
     return false;
+  }
+
+  if (op == "set_pivot" && arity == 3) {
+    if (!get_int_arg(env, tuple[1], &x) || !get_int_arg(env, tuple[2], &y) ||
+        x < -32768 || x > 32767 || y < -32768 || y > 32767) {
+      *error_reason = "invalid_pivot";
+      return false;
+    }
+    target->setPivot(x, y);
+    return true;
   }
 
   if ((op == "fill_screen" || op == "clear") && arity == 2) {
@@ -738,12 +906,38 @@ static bool execute_command(ErlNifEnv* env, ERL_NIF_TERM command, const char** e
       return false;
     }
 
-    size_t expected_size = static_cast<size_t>(w) * static_cast<size_t>(h) * 2U;
-    if (w <= 0 || h <= 0 || image_binary.size != expected_size) {
+    const uint64_t expected_size = w > 0 && h > 0 ? uint64_t(w) * uint64_t(h) * 2u : 0u;
+    if (w <= 0 || h <= 0 || image_binary.size != expected_size ||
+        (op == "push_rgb565" && (w > 32767 || h > 32767 ||
+         x < -32768 || x > 32767 || y < -32768 || y > 32767))) {
       *error_reason = "invalid_rgb565_image_size";
       return false;
     }
 
+    if (op == "push_rgb565") {
+      // Panel_fb's image path does not convert RGB565 correctly for BGRA32.
+      // Use the same guarded framebuffer blit as opaque sprites when possible.
+      if (g_current_target == "screen" && g_framebuffer_mode == FramebufferMode::Direct &&
+          g_lcd->blit_rgb565_le(image_binary.data, w, h, x, y)) {
+        return true;
+      }
+
+      // The common format is LE RGB565 regardless of legacy swapBytes settings.
+      std::unique_ptr<lgfx::rgb565_t[]> rowbuf(new (std::nothrow) lgfx::rgb565_t[w]);
+      if (!rowbuf) { *error_reason = "out_of_memory"; return false; }
+      for (int row = 0; row < h; ++row) {
+        for (int col = 0; col < w; ++col) {
+          const size_t i = (size_t(row) * w + col) * 2u;
+          rowbuf[col] = lgfx::rgb565_t(uint16_t(image_binary.data[i]) |
+                                      (uint16_t(image_binary.data[i + 1]) << 8));
+        }
+        target->pushImage(x, y + row, w, 1, rowbuf.get());
+        target->waitDMA();
+      }
+      return true;
+    }
+
+    // Preserve the older push_image byte-swap behavior.
     size_t pixel_count = static_cast<size_t>(w) * static_cast<size_t>(h);
     std::vector<uint16_t> pixels(pixel_count);
     for (size_t i = 0; i < pixel_count; ++i) {
@@ -1296,11 +1490,16 @@ static ERL_NIF_TERM start_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[
 }
 
 static ERL_NIF_TERM render_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[]) {
-  if (argc != 1) return enif_make_badarg(env);
-  if (g_moving_icons_running.load()) return error(env, "moving_icons_running");
+  bool auto_display = true;
+  if (argc != 1 && argc != 2) return enif_make_badarg(env);
+  if (argc == 2 && !parse_bool(env, argv[1], &auto_display)) return enif_make_badarg(env);
+  unsigned int command_count = 0;
+  if (!enif_get_list_length(env, argv[0], &command_count)) return enif_make_badarg(env);
 
   std::lock_guard<std::mutex> lk(g_lcd_mtx);
-  if (!ensure_display_init()) return error(env, "framebuffer_init_failed");
+  if (g_moving_icons_running.load()) return error(env, "resource_busy");
+  if (!g_display_inited.load()) return error(env, "not_initialized");
+  if (command_count == 0) return ok(env);
 
   LovyanGFX* target = screen_target();
   if (target == nullptr) return error(env, "display_not_initialized");
@@ -1310,19 +1509,49 @@ static ERL_NIF_TERM render_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv
   ERL_NIF_TERM tail;
 
   g_current_target = "screen";
+  bool last_display = false;
   target->startWrite();
   while (enif_get_list_cell(env, list, &head, &tail)) {
+    int arity = 0;
+    const ERL_NIF_TERM* tuple = nullptr;
+    std::string op;
+    last_display = get_command_tuple(env, head, &arity, &tuple) && arity == 1 &&
+                   get_atom_string(env, tuple[0], op) && op == "display";
     const char* reason = nullptr;
     if (!execute_command(env, head, &reason)) {
       target->endWrite();
+      g_current_target = "screen";
+      if (reason && tuple && arity >= 2) {
+        const std::string kind(reason);
+        if (kind == "sprite_not_found" || kind == "sprite_already_exists" ||
+            kind == "sprite_in_use" || kind == "invalid_sprite_transfer") {
+          return enif_make_tuple2(env, atom(env, "error"),
+              enif_make_tuple2(env, atom(env, reason), tuple[1]));
+        }
+      }
       return error(env, reason ? reason : "render_failed");
     }
     list = tail;
   }
   target->endWrite();
+  g_current_target = "screen";
 
-  if (!present_frame()) return error(env, "display_failed");
+  if (!enif_is_empty_list(env, list)) return error(env, "invalid_commands");
+  if (auto_display && !last_display && !present_frame()) return error(env, "display_failed");
 
+  return ok(env);
+}
+
+static ERL_NIF_TERM close_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM[]) {
+  if (argc != 0) return enif_make_badarg(env);
+  // Native demo startup takes the thread lock before the display lock.
+  // Keep that order and do not destroy a running demo's framebuffer.
+  std::lock_guard<std::mutex> thread_lk(g_moving_icons_thread_mtx);
+  if (g_moving_icons_running.load()) return error(env, "resource_busy");
+  if (g_moving_icons_thread.joinable()) g_moving_icons_thread.join();
+
+  std::lock_guard<std::mutex> lk(g_lcd_mtx);
+  cleanup_display_locked();
   return ok(env);
 }
 
@@ -1330,7 +1559,7 @@ static ERL_NIF_TERM width_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM[]) {
   if (argc != 0) return enif_make_badarg(env);
 
   std::lock_guard<std::mutex> lk(g_lcd_mtx);
-  if (!ensure_display_init()) return enif_make_int(env, 0);
+  if (!g_display_inited.load()) return error(env, "not_initialized");
   return enif_make_int(env, screen_width());
 }
 
@@ -1338,7 +1567,7 @@ static ERL_NIF_TERM height_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM[]) {
   if (argc != 0) return enif_make_badarg(env);
 
   std::lock_guard<std::mutex> lk(g_lcd_mtx);
-  if (!ensure_display_init()) return enif_make_int(env, 0);
+  if (!g_display_inited.load()) return error(env, "not_initialized");
   return enif_make_int(env, screen_height());
 }
 
@@ -1346,7 +1575,7 @@ static ERL_NIF_TERM rotation_nif(ErlNifEnv* env, int argc, const ERL_NIF_TERM[])
   if (argc != 0) return enif_make_badarg(env);
 
   std::lock_guard<std::mutex> lk(g_lcd_mtx);
-  if (!ensure_display_init()) return enif_make_int(env, 0);
+  if (!g_display_inited.load()) return error(env, "not_initialized");
   return enif_make_int(env, screen_rotation());
 }
 
@@ -1429,6 +1658,8 @@ static ErlNifFunc nif_funcs[] = {
   {"start", 5, start_nif},
   {"start", 6, start_nif},
   {"render", 1, render_nif, ERL_NIF_DIRTY_JOB_CPU_BOUND},
+  {"render", 2, render_nif, ERL_NIF_DIRTY_JOB_CPU_BOUND},
+  {"close", 0, close_nif, ERL_NIF_DIRTY_JOB_IO_BOUND},
   {"width", 0, width_nif},
   {"height", 0, height_nif},
   {"rotation", 0, rotation_nif},

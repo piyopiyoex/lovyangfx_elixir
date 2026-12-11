@@ -27,7 +27,7 @@ defmodule LovyanGFXTest do
       :ok
     end)
 
-    assert :ok = LovyanGFX.start()
+    assert :ok = legacy_start([])
   end
 
   test "start/1 delegates explicit options to the backend" do
@@ -37,7 +37,7 @@ defmodule LovyanGFXTest do
     end)
 
     assert :already_started =
-             LovyanGFX.start(width: 320, height: 240, framebuffer: "/tmp/fb1")
+             legacy_start([[width: 320, height: 240, framebuffer: "/tmp/fb1"]])
   end
 
   test "start/1 passes opt-in buffered framebuffer options through to the backend" do
@@ -55,20 +55,22 @@ defmodule LovyanGFXTest do
     end)
 
     assert :ok =
-             LovyanGFX.start(
-               width: 854,
-               height: 480,
-               framebuffer: "/dev/fb0",
-               framebuffer_mode: :buffered_rgb565,
-               swap_bytes: true,
-               output_rotation: 180
-             )
+             legacy_start([
+               [
+                 width: 854,
+                 height: 480,
+                 framebuffer: "/dev/fb0",
+                 framebuffer_mode: :buffered_rgb565,
+                 swap_bytes: true,
+                 output_rotation: 180
+               ]
+             ])
   end
 
   test "start/1 rejects invalid options before reaching the backend" do
-    assert {:error, :invalid_options} = LovyanGFX.start(%{width: 800})
-    assert {:error, {:invalid_option, :width, 0}} = LovyanGFX.start(width: 0)
-    assert {:error, {:invalid_option, :framebuffer, ""}} = LovyanGFX.start(framebuffer: "")
+    assert {:error, :invalid_options} = legacy_start([%{width: 800}])
+    assert {:error, {:invalid_option, :width, 0}} = legacy_start([[width: 0]])
+    assert {:error, {:invalid_option, :framebuffer, ""}} = legacy_start([[framebuffer: ""]])
   end
 
   test "render/1 normalizes commands before delegating to the backend" do
@@ -85,9 +87,9 @@ defmodule LovyanGFXTest do
   end
 
   test "render/1 returns validation errors without reaching the backend" do
-    assert {:error, :commands_must_be_a_list} = LovyanGFX.render(:invalid)
+    assert {:error, {:invalid_commands, :invalid}} = LovyanGFX.render(:invalid)
 
-    assert {:error, {:unknown_color, :not_a_color}} =
+    assert {:error, {:invalid_color, :not_a_color}} =
              LovyanGFX.render([{:fill_screen, :not_a_color}])
   end
 
@@ -150,4 +152,20 @@ defmodule LovyanGFXTest do
 
     assert :ok = LovyanGFX.set_touch("Touch ON")
   end
+
+  test "render preserves already classified backend errors" do
+    for reason <- [
+          :resource_busy,
+          :out_of_memory,
+          {:unsupported_font, :jp},
+          {:unsupported_operation, :display},
+          {:sprite_not_found, 42},
+          {:native_error, :driver_error}
+        ] do
+      expect(LovyanGFX.MockBackend, :render, fn _ -> {:error, reason} end)
+      assert LovyanGFX.render([:display]) == {:error, reason}
+    end
+  end
+
+  defp legacy_start(args), do: apply(LovyanGFX, :start, args)
 end

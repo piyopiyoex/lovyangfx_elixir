@@ -21,6 +21,12 @@ defmodule SampleApp do
   @doc "Start the animated public drawing API demo (800 x 480)."
   def basic_ops, do: request(:basic_ops)
 
+  @doc "共通 API の静止画サンプルを描画します。"
+  def common_drawing, do: request(:common_drawing)
+
+  @doc "追加目視検証の指定ページを描画します。"
+  def common_visual_extended(page), do: request({:common_visual_extended, page})
+
   @doc "Stop the active animation and release its resources."
   def stop, do: request(:stop)
 
@@ -99,9 +105,11 @@ defmodule SampleApp do
   defp switch(demo, state) do
     {result, state} = transition(demo, state)
 
+    label = if is_atom(demo), do: Atom.to_string(demo), else: inspect(demo)
+
     case result do
-      :ok -> Logger.info("LovyanGFX #{demo}: ok")
-      error -> Logger.error("LovyanGFX #{demo} failed: #{inspect(error)}")
+      :ok -> Logger.info("LovyanGFX #{label}: ok")
+      error -> Logger.error("LovyanGFX #{label} failed: #{inspect(error)}")
     end
 
     {result, state}
@@ -119,7 +127,8 @@ defmodule SampleApp do
            with :ok <- validate_scene(demo, display),
                 :ok <- wait_for_framebuffer(display),
                 :ok <- prepare_console(),
-                status when status in [:ok, :already_started] <- LovyanGFX.start(display),
+                status when status in [:ok, {:error, :already_initialized}] <-
+                  LovyanGFX.init(display),
                 :ok <- check_dimensions(display) do
              :ok
            end
@@ -130,6 +139,33 @@ defmodule SampleApp do
   end
 
   defp validate_scene(:moving_icons, _display), do: :ok
+
+  defp validate_scene({:common_visual_extended, page}, display) do
+    width = display[:width]
+    height = display[:height]
+
+    cond do
+      page not in SampleApp.CommonVisualExtended.pages() ->
+        {:error, {:unknown_visual_page, page}}
+
+      is_integer(width) and width in 320..32767 and is_integer(height) and
+          height in 320..32767 ->
+        :ok
+
+      true ->
+        {:error, {:unsupported_display_size, {width, height}}}
+    end
+  end
+
+  defp validate_scene(:common_drawing, display) do
+    width = display[:width]
+    height = display[:height]
+
+    if is_integer(width) and width in 200..32767 and is_integer(height) and
+         height in 144..32767,
+       do: :ok,
+       else: {:error, {:unsupported_display_size, {width, height}}}
+  end
 
   defp validate_scene(:basic_ops, display) do
     if {display[:width], display[:height]} == {800, 480},
@@ -145,6 +181,52 @@ defmodule SampleApp do
       {error, state} ->
         {error, state}
     end
+  end
+
+  defp activate(:common_drawing, _display, state) do
+    result =
+      safe(fn ->
+        with width when is_integer(width) <- LovyanGFX.width(),
+             height when is_integer(height) <- LovyanGFX.height(),
+             {:ok, commands} <- SampleApp.CommonDrawing.commands(width, height) do
+          LovyanGFX.render(commands)
+        end
+      end)
+
+    # 静止画なのでタイマーもタッチ切替も追加しない。次の IEx 操作で切り替える。
+    {result, state}
+  end
+
+  defp activate({:common_visual_extended, page}, _display, state) do
+    alias SampleApp.CommonVisualExtended, as: Visual
+
+    result =
+      safe(fn ->
+        with r0 when is_integer(r0) <- LovyanGFX.rotation(),
+             w0 when is_integer(w0) <- LovyanGFX.width(),
+             h0 when is_integer(h0) <- LovyanGFX.height() do
+          r = Visual.rotation(page)
+          expected = if rem(r, 2) == rem(r0, 2), do: {w0, h0}, else: {h0, w0}
+
+          try do
+            with :ok <- LovyanGFX.set_rotation(r),
+                 ^r <- LovyanGFX.rotation(),
+                 {w, h} <- {LovyanGFX.width(), LovyanGFX.height()},
+                 :ok <- check_visual_dimensions(expected, {w, h}),
+                 {:ok, commands} <- Visual.commands(page, w, h) do
+              LovyanGFX.render(commands)
+            else
+              error -> {:error, {:visual_page_failed, page, error}}
+            end
+          after
+            :ok = LovyanGFX.set_rotation(r0)
+          end
+        end
+      end)
+
+    # 途中失敗時は専用デモの残存スプライトも解放する。
+    if result != :ok, do: safe(&LovyanGFX.close/0)
+    {result, state}
   end
 
   defp activate(:moving_icons, display, state) do
@@ -237,4 +319,9 @@ defmodule SampleApp do
       {:error, {:unexpected_display_size, expected, actual}}
     end
   end
+
+  defp check_visual_dimensions(expected, expected), do: :ok
+
+  defp check_visual_dimensions(expected, actual),
+    do: {:error, {:unexpected_display_size, expected, actual}}
 end

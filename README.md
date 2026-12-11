@@ -8,11 +8,30 @@ Nerves を主な利用対象にしていますが、パッケージ自体は Ner
 
 ## できること
 
-- `LovyanGFX.start/1` で framebuffer 描画先を初期化
-- `LovyanGFX.render/1` で描画コマンドをまとめて実行
+- 既存 API: `LovyanGFX.start/1` と `render/1`（公開版 `0.1.0` との互換用）
+- 共通 API（未リリース）: `LovyanGFX.init/1`、`render/2`、`display/0`、`close/0`
 - 図形、文字、画像、スプライトの基本操作
 - `LovyanGFX.Nerves.Renderer` による Nerves 向け起動補助
 - `LovyanGFX.Examples.MovingIcons.Renderer` による smoke test 用デモ
+
+## 共通 API（未リリース）
+
+このブランチでは AtomLGFX と描画命令を共有するトップレベル facade を追加しています。公開済み `0.1.0` の利用者は従来の `start/1` API を引き続き使用できます。共通 API は統合 PR #13 の未リリース変更です。
+
+~~~elixir
+alias LovyanGFX, as: LGFX
+
+:ok = LGFX.init(width: 800, height: 480, framebuffer: "/dev/fb0")
+:ok = LGFX.render([
+  {:fill_screen, :black},
+  {:set_font, :ascii},
+  {:set_text_color, :white},
+  {:draw_string, "Hello LovyanGFX", 16, 16}
+])
+:ok = LGFX.close()
+~~~
+
+共通 API の考え方と命令例は [共通 API ガイド](docs/common-api-guide.md)、既存コードからの変更点は [移行ガイド](docs/migration-guide.md) を参照してください。文書全体の入口は [ドキュメント案内](docs/README.md) です。Linux framebuffer の準備、ドライバー読み込み、console の切り離しは引き続き Nerves アプリ側の責務です。
 
 ## このパッケージがやらないこと
 
@@ -27,7 +46,7 @@ Nerves を主な利用対象にしていますが、パッケージ自体は Ner
 
 ## インストール
 
-Hex 公開後は、[`lovyangfx_elixir`](https://hex.pm/packages/lovyangfx_elixir) を `mix.exs` の依存関係に追加できます。
+公開版 `0.1.0` を使う場合は、[`lovyangfx_elixir`](https://hex.pm/packages/lovyangfx_elixir) を `mix.exs` の依存関係に追加できます。
 
 ```elixir
 defp deps do
@@ -48,7 +67,9 @@ LovyanGFX のソースは `c_src/vendor/lovyangfx` に取得して利用しま�
 - ディレクトリがなければビルド時に `1.3.1` を取得します
 - 既存のソースを更新する場合は `tools/update_lovyangfx 1.3.1` を実行してください
 
-## 基本的な使い方
+## 基本的な使い方（公開版 0.1.0 の旧 API）
+
+以下は既存アプリとの互換用 API の例です。新しい共通 facade を使う場合は、上の [共通 API ガイド](docs/common-api-guide.md) を参照してください。
 
 ```elixir
 LovyanGFX.start(width: 800, height: 480, framebuffer: "/dev/fb0")
@@ -341,3 +362,40 @@ mix test --include target
 
 長期的な設計判断は [`docs/adr`](https://github.com/piyopiyoex/lovyangfx_elixir/tree/main/docs/adr) に記録しています。
 実装や検証の経緯は [`docs/worklog`](docs/worklog/README.md) に記録しています。
+
+## 共通 API への移行（未リリース）
+
+新規の基本描画では `LovyanGFX.init/0,1` と `LovyanGFX.render/1,2` を使用します。旧 `LovyanGFX.start/0,1` は移行期間中に維持します。
+
+```elixir
+alias LovyanGFX, as: LGFX
+:ok = LGFX.init(opts)
+:ok = LGFX.render([{:fill_screen, :black}, {:draw_pixel, 10, 10, :red}])
+:ok = LGFX.close()
+```
+
+opts は環境固有の設定です。共通仕様・対応状況は [共通 API 仕様](https://github.com/piyopiyoex/lovyangfx_elixir/blob/main/docs/api-compatibility.md) と [ロードマップ](https://github.com/piyopiyoex/lovyangfx_elixir/blob/main/docs/api-alignment-roadmap.md) を参照してください。旧 API からの変更点は [移行ガイド](docs/migration-guide.md) を参照してください。Pi 3 の主要 API と共通サンプルは目視検証済みです。
+
+### 共通のスプライト・フォント・RGB565 画像（Pi 3 の主要機能を検証済み）
+
+初期化済みの画面で、同じ render 内の生成・描画・転送・削除が可能です。
+
+```elixir
+alias LovyanGFX, as: LGFX
+
+pixels = LovyanGFX.Color.pixels_le([0xF800, 0x07E0])
+:ok = LGFX.render([
+  {:create_sprite, 1, 2, 1},
+  {:target, 1},
+  {:push_rgb565, 0, 0, 2, 1, pixels},
+  {:target, :screen},
+  {:push_sprite, 1, 10, 10},
+  {:delete_sprite, 1},
+  {:set_text_size, 2, 3},
+  {:set_font, :ascii},
+  {:set_text_color, :white},
+  {:draw_string, "Hello", 0, 20}
+])
+```
+
+詳細は [共通仕様](https://github.com/piyopiyoex/lovyangfx_elixir/blob/main/docs/api-compatibility.md) を参照してください。旧 push_sprite_with_key_color は移行用の表記です。新規コードは push_sprite の末尾に透過キーを指定してください。

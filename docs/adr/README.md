@@ -1,36 +1,19 @@
-# アーキテクチャ決定記録
+# Architecture Decision Records
 
-`lovyangfx_elixir` の長期的な設計判断を ADR (Architecture Decision Record) として記録する。
+ADR は、実装手順ではなく、将来の変更時にも参照する設計判断を記録します。判断を変更するときは既存 ADR を履歴として残し、新しい ADR から置き換え先を明記します。
 
-実装手順や一時的な調査メモではなく、public API、native layer、platform-specific behavior など、
-将来の変更時にも前提として参照したい判断を対象とする。
+## 共通 API
 
-## 決定マップ
+| 文書 | 決めたこと |
+| --- | --- |
+| [共通色・文字基準位置](2026-12-10-common-api-baseline.md) | LovyanGFX の値を基準に色と TextDatum をそろえる |
+| [共通 facade と lifecycle](2026-12-10-common-facade-lifecycle.md) | トップレベル facade、明示的 init / render / close、既存 native state の利用 |
+| [スプライトの識別と転送先](2026-12-10-sprite-target-selection.md) | :screen、整数 ID 1..254、render 内に閉じた target 選択 |
+| [フォント・スプライト・RGB565 画像](2026-12-10-common-drawing-features.md) | sprite lifecycle、font state、little-endian RGB565 |
 
-| 番号 | 問い | 現在の判断 |
-|---|---|---|
-| [0001](0001-device固有のframebuffer差分をopt-in-capabilityとして扱う.md) | device 固有の framebuffer 差分をどこで扱うか | public drawing API を維持し、native presentation の opt-in capability として扱う |
+## Nerves / Linux 固有
 
-## ADR の書き方
-
-ADR は4桁の連番を付け、原則として次の構成で記述する。
-
-```markdown
-# NNNN: タイトル
-
-## 状態
-
-採用
-
-## 背景
-
-## 決定
-
-## 理由
-
-## 影響
-
-## 再評価条件
-```
-
-採用済みの判断を変更する場合は既存 ADR を履歴として残し、新しい ADR から置き換える判断を明記する。
+| 文書 | 決めたこと |
+| --- | --- |
+| [0001: device 固有 framebuffer 差分](0001-device固有のframebuffer差分をopt-in-capabilityとして扱う.md) | public drawing API を維持し、buffered mode を opt-in capability とする |
+| [0002: direct BGRA32 image transfer](0002-direct-bgra32-image-transfer.md) | framebuffer 固有の色・座標・低色深度変換を native adapter に集約する |

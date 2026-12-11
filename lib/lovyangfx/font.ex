@@ -7,6 +7,8 @@ defmodule LovyanGFX.Font do
   """
 
   @fonts MapSet.new([
+           :ascii,
+           :jp,
            :font0,
            :font2,
            :font4,
@@ -38,7 +40,7 @@ defmodule LovyanGFX.Font do
     if MapSet.member?(@fonts, font) do
       {:ok, font}
     else
-      {:error, {:unknown_font, font}}
+      {:error, {:invalid_font, font}}
     end
   end
 

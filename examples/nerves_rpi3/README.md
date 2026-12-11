@@ -2,6 +2,8 @@
 
 Raspberry Pi と DSI ディスプレイを使い、Elixir から文字や図形を描画する独立した Nerves アプリです。起動すると BasicOps を表示します。色・図形・文字・画面の向き・sprite の描画を一画面で確認でき、タッチまたは IEx で独立した MovingIcons アニメーションに切り替えられます。
 
+共通 facade の使い方は [共通 API ガイド](../../docs/common-api-guide.md)、このサンプルの構築・OTA・画面切替はこの Quickstart を参照してください。
+
 ## デモ
 
 | BasicOps | MovingIcons |
@@ -130,6 +132,7 @@ SSH の IEx で `RingLogger.tail()` を実行すると保存されたログを�
 | --- | --- |
 | `SampleApp.basic_ops()` | 色・図形・文字・向き・sprite・アニメーション（起動時、800 × 480） |
 | `SampleApp.moving_icons()` | 公式サンプルに近い独立した native アニメーション |
+| `SampleApp.common_drawing()` | AtomLGFX と共用する静止画サンプル（IEx から実行） |
 | `SampleApp.stop()` | アニメーション停止と BasicOps の sprite 解放 |
 
 BasicOps の右下にある **MovingIcons >** をタップして指を離すと、MovingIcons に切り替わります。MovingIcons では画面の任意の位置をタップして指を離すと BasicOps に戻ります。MovingIcons 側にボタンや overlay を追加せず、既存のアニメーションを維持します。
@@ -146,6 +149,24 @@ BasicOps の表示確認:
 - タップでの往復、長押しでの連続切り替え防止、IEx からの停止と再開。
 
 `SampleApp` の呼び出しと BasicOps のフレーム更新（150 ms 間隔）は一つの GenServer で順番に実行します。静止領域は直接描画し、下段の RGB565 sprite だけを更新します。シーン切り替え時は前のアニメーションを停止し、BasicOps の sprite を破棄します。システム情報・タッチ座標の overlay は追加しません。ライブラリの既存 overlay API は維持します。
+
+### 共通描画サンプル（IEx）
+
+Phase 5 の共通 API の確認用です。既存の二画面のタッチ操作と MovingIcons は変更しません。
+
+```elixir
+SampleApp.common_drawing()
+# 確認後は IEx で既存デモへ戻す。
+SampleApp.basic_ops()
+```
+
+先に共通サンプルを含む firmware を構築・OTA 更新してください。
+実行時は前のデモを停止して、同じ GenServer 内で静止画を描画します。静止画のタッチ切替はありません。
+画面中央の `COMMON API`、赤・緑・青の矩形と RGB565 画像、青背景の緑円（KEY）、
+90° 回転した赤背景の緑円（ROTATE）を目視します。
+200 × 144 以上の設定・初期化済み画面に対応し、向きは初期設定のままです。
+[共通描画命令](lib/sample_app/common_drawing.ex) は AtomLGFX 側と同じ内容です。
+ホストの NullBackend は命令とリソース状態を確認しますが、画面の目視品質は保証しません。
 
 ### タッチデバイスの設定
 
