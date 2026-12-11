@@ -26,7 +26,7 @@ LovyanGFX 1.3.1 の `get_fp_copy_palette_affine()` には `argb8888_4Byte` を�
 
 8-bit の既定形式はパレット方式ではなく RGB332。ホストの回帰テストで、直接転送時の白が正しく再現されない一方、RGB565 スプライトへの合成経由では正しい白となることを確認した。
 
-上流の RGB332 から `bgra8888_t` への変換処理では、赤成分の展開時に `uint_fast8_t` に収まらない中間値が発生する。診断出力では白の赤成分が 127 となった。別の失敗出力では 13 と表示されており、この差異の原因は特定していない。
+上流の RGB332 から `bgra8888_t` への変換処理では、赤成分の展開時に `uint_fast8_t` に収まらない中間値が発生する。初期の診断出力では白の赤成分が 127 となった。別の一時的な失敗出力では 13 と表示されたが、最終的な原因分析では RGB332 変換経路を特定し、回帰テストで全対象深度の期待値を確認した。
 
 対応として、直接 BGRA32 フレームバッファへ RGB332 を転送する場合に既存の `copy_rgb_affine<argb8888_t, rgb332_t>` を使用し、RGB 各成分を取り出してフレームバッファのバイト順に書き込む。
 
@@ -46,16 +46,17 @@ LovyanGFX 1.3.1 の `get_fp_copy_palette_affine()` には `argb8888_4Byte` を�
 | HexDocs | HTML / Markdown / EPUB 生成成功 |
 | ARMv7 NIF および Raspberry Pi 3 firmware のビルド | 成功 |
 | OTA 更新 | パーティション A への更新成功 |
-| 実機の D1/D2/D4/D8/D16/D24/T | 全ページの API 呼び出しが `:ok` |
-| Firmware validation | `:validated` |
-| 再起動の有無 | 検証前後で boot ID が一致 |
+| 実機 D1/D2/D4/D8/D16/D24/T | API 呼び出し・物理表示ともに確認成功 |
+| 実機 R0〜R7 | API 呼び出し・物理表示ともに確認成功 |
+| BasicOps → MovingIcons → BasicOps | 実機回帰成功 |
+| Firmware validation | `:validated`、最終確認時は `Valid (A)` |
+| 再起動の有無 | 修正前後で boot ID が一致。修正後の回帰中も再起動なし |
 
-修正後のファームウェア: `aisle-ready`（`07ac8d9e-8968-5976-3d8b-f0c0fe69bb1e`）。boot ID: `b345ba4f-895b-4603-a109-be39838a9fbe`。最後の確認時点でカーネルの稼働時間は 796.35 秒。
+修正後のファームウェア: `aisle-ready`（`07ac8d9e-8968-5976-3d8b-f0c0fe69bb1e`）。boot ID: `b345ba4f-895b-4603-a109-be39838a9fbe`。最終確認時のカーネル稼働時間は 1 時間 15 分 10 秒、メモリ使用量は 58 MB（7%）、温度は 48.3°C。D1〜T、R0〜R7、BasicOps / MovingIcons の一連の確認中も同じ boot ID が維持された。
 
 ## 残課題
 
-- 修正後の全 15 ページの目視結果および BasicOps / MovingIcons の実機回帰確認は未記録。
-- RGB332 の全色、回転・透過・座標変換の組み合わせを網羅する実機検証や、その他の framebuffer 形式への影響は未確認。
+- RGB332 の全色・全回転・透過・座標変換の全組み合わせや、その他の framebuffer 形式への影響は網羅していない。
 - 上流への不具合報告および恒久対応の検討。現時点の修正は NIF 側の互換処理であり、上流ライブラリ本体は変更していない。
 
 ## 参照
@@ -64,3 +65,4 @@ LovyanGFX 1.3.1 の `get_fp_copy_palette_affine()` には `argb8888_4Byte` を�
 - [LovyanGFX: colortype.hpp](https://github.com/lovyan03/LovyanGFX/blob/dd228d15/src/lgfx/v1/misc/colortype.hpp)
 - [LovyanGFX: Panel_fb.inl](https://github.com/lovyan03/LovyanGFX/blob/dd228d15/src/lgfx/v1/platforms/framebuffer/Panel_fb.inl)
 - [修正コミット eb916f8](https://github.com/piyopiyoex/lovyangfx_elixir/commit/eb916f8)
+- [実機検証結果を記録した PR #13](https://github.com/piyopiyoex/lovyangfx_elixir/pull/13)
