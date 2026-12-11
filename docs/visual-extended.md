@@ -1,6 +1,6 @@
 # 表示確認デモ: 回転・色深度・変形
 
-`SampleApp.CommonVisualExtended` は、回転、スプライトの色深度、座標変換と透過キーを画面で確認するためのデモです。専用画面で実行し、スプライト ID 1 と 2 は他の用途と同時に使用しないでください。
+`SampleApp.VisualChecks` は、回転、スプライトの色深度、座標変換と透過キーを画面で確認するためのデモです。専用画面で実行し、スプライト ID 1 と 2 は他の用途と同時に使用しないでください。
 
 | ページ | 期待する表示 |
 | --- | --- |
@@ -16,20 +16,20 @@ API の戻り値が `:ok` であることと、画面に期待どおり表示さ
 Quickstart の firmware を構築してデバイスへ書き込んだ後、SSH で IEx に接続します。
 
 ```elixir
-SampleApp.CommonVisualExtended.pages()
+SampleApp.VisualChecks.pages()
 
-SampleApp.common_visual_extended({:rotation, 0})
-SampleApp.common_visual_extended({:rotation, 7})
-SampleApp.common_visual_extended({:depth, 1})
-SampleApp.common_visual_extended({:depth, 24})
-SampleApp.common_visual_extended(:transform)
+SampleApp.visual_check({:rotation, 0})
+SampleApp.visual_check({:rotation, 7})
+SampleApp.visual_check({:depth, 1})
+SampleApp.visual_check({:depth, 24})
+SampleApp.visual_check(:transform)
 ```
 
 全15ページを個別に確認する場合:
 
 ```elixir
-for page <- SampleApp.CommonVisualExtended.pages() do
-  IO.inspect({page, SampleApp.common_visual_extended(page)})
+for page <- SampleApp.VisualChecks.pages() do
+  IO.inspect({page, SampleApp.visual_check(page)})
   Process.sleep(5_000)
 end
 ```

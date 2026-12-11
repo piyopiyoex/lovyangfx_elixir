@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Masatoshi Nishiguchi
 # SPDX-License-Identifier: Apache-2.0
 
-defmodule SampleApp.CommonVisualExtended do
+defmodule SampleApp.VisualChecks do
   @moduledoc """
   回転・色深度・変形を確認するための描画命令列です。専用画面と未使用 ID 1、2 を使用します。
   """

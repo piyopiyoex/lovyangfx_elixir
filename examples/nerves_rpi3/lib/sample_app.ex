@@ -25,7 +25,7 @@ defmodule SampleApp do
   def api_demo, do: request(:api_demo)
 
   @doc "追加目視検証の指定ページを描画します。"
-  def common_visual_extended(page), do: request({:common_visual_extended, page})
+  def visual_check(page), do: request({:visual_check, page})
 
   @doc "Stop the active animation and release its resources."
   def stop, do: request(:stop)
@@ -140,12 +140,12 @@ defmodule SampleApp do
 
   defp validate_scene(:moving_icons, _display), do: :ok
 
-  defp validate_scene({:common_visual_extended, page}, display) do
+  defp validate_scene({:visual_check, page}, display) do
     width = display[:width]
     height = display[:height]
 
     cond do
-      page not in SampleApp.CommonVisualExtended.pages() ->
+      page not in SampleApp.VisualChecks.pages() ->
         {:error, {:unknown_visual_page, page}}
 
       is_integer(width) and width in 320..32767 and is_integer(height) and
@@ -197,8 +197,8 @@ defmodule SampleApp do
     {result, state}
   end
 
-  defp activate({:common_visual_extended, page}, _display, state) do
-    alias SampleApp.CommonVisualExtended, as: Visual
+  defp activate({:visual_check, page}, _display, state) do
+    alias SampleApp.VisualChecks, as: Visual
 
     result =
       safe(fn ->
