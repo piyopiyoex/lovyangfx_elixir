@@ -31,6 +31,17 @@ alias LovyanGFX, as: LGFX
 
 `init/1` のオプションを省略すると、幅 800、高さ 480、`/dev/fb0` を使用します。実際の framebuffer に合わせて幅と高さを指定してください。
 
+## 旧 API からの移行
+
+未リリースの開発版では、以下の非推奨関数を削除しました。
+
+| 削除した API | 移行先 |
+| --- | --- |
+| `LovyanGFX.start()` / `LovyanGFX.start(opts)` | `LovyanGFX.init/0,1` |
+| `LovyanGFX.Color.rgb565(r, g, b)` | `LovyanGFX.Color.color565/3` |
+
+`init/0,1` では初期化済みの表示デバイスに対する再初期化はエラーになります。設定を変更する場合は、先に `LovyanGFX.close/0` を呼び出してください。バックエンド内部の callback と MovingIcons の専用 API は維持します。
+
 ## 描画命令をまとめる
 
 `render/1` は命令をリストの順番に実行し、最後に画面へ反映します。

@@ -11,6 +11,7 @@
 | 2026-12-10 | [共通描画サンプルと両プラットフォーム検証](2026-12-10-common-drawing-sample.md) |
 | 2026-12-11 | [日本語フォントの追加適合性検証](2026-12-11-font-coverage.md) |
 | 2026-12-11 | [低色深度 framebuffer の crash investigation と修正](20261211-nerves-low-depth-palette-framebuffer.md) |
+| 2026-12-11 | [非推奨 API 削除後の実機回帰検証](2026-12-11-deprecated-api-removal-validation.md) |
 
 Phase 1〜4 の逐次メモは上の実装記録に統合しました。個々の変更履歴は Git commit history に残っています。
 
@@ -28,4 +29,6 @@ Phase 1〜4 の逐次メモは上の実装記録に統合しました。個々�
 
 ## CI・品質検査
 
-- 2026-12-11: [CI 基盤の整備](2026-12-11-ci-alignment.md)
+| 日付 | 内容 |
+| --- | --- |
+| 2026-12-11 | [CI 基盤の整備](2026-12-11-ci-alignment.md) |

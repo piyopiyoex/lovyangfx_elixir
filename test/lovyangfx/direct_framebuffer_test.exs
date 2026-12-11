@@ -18,7 +18,7 @@ defmodule LovyanGFX.DirectFramebufferTest do
   # Seed the mapped regular file after initialization, without truncating it,
   # so the tests measure only writes performed by the operation under test.
   @seed_framebuffer """
-  :ok = LovyanGFX.start(width: 320, height: 241, framebuffer: path)
+  :ok = LovyanGFX.init(width: 320, height: 241, framebuffer: path)
   {:ok, fd} = :file.open(path, [:read, :write, :raw, :binary])
   :ok = :file.pwrite(fd, 0, :binary.copy(<<0xA5>>, 1304 * 244))
   :ok = :file.close(fd)

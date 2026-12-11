@@ -104,10 +104,6 @@ defmodule LovyanGFX.Color do
     r <<< 16 ||| g <<< 8 ||| b
   end
 
-  @doc false
-  @deprecated "Use color565/3 instead"
-  def rgb565(r, g, b), do: color565(r, g, b)
-
   @doc "RGB565 を RGB888 へ変換します。"
   def color16to24(color) when rgb565_value(color) do
     r5 = color >>> 11 &&& 0x1F
