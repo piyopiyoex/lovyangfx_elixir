@@ -15,7 +15,7 @@ defmodule LovyanGFX.BufferedFramebufferTest do
           swap_bytes: swap == "true"]
   opts = if rotation == "default", do: opts, else: opts ++ [output_rotation: String.to_integer(rotation)]
 
-  :ok = LovyanGFX.start(opts)
+  :ok = LovyanGFX.init(opts)
   3 = LovyanGFX.width()
   2 = LovyanGFX.height()
   0 = LovyanGFX.rotation()

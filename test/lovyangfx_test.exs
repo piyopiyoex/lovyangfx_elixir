@@ -25,26 +25,26 @@ defmodule LovyanGFXTest do
     :ok
   end
 
-  test "start/1 delegates normalized default options to the backend" do
+  test "init/1 delegates normalized default options to the backend" do
     expect(LovyanGFX.MockBackend, :start, fn opts ->
       assert opts == [width: 800, height: 480, framebuffer: "/dev/fb0"]
       :ok
     end)
 
-    assert :ok = legacy_start([])
+    assert :ok = LovyanGFX.init()
   end
 
-  test "start/1 delegates explicit options to the backend" do
+  test "init/1 delegates explicit options to the backend" do
     expect(LovyanGFX.MockBackend, :start, fn opts ->
       assert opts == [width: 320, height: 240, framebuffer: "/tmp/fb1"]
       :already_started
     end)
 
-    assert :already_started =
-             legacy_start([[width: 320, height: 240, framebuffer: "/tmp/fb1"]])
+    assert {:error, :already_initialized} =
+             LovyanGFX.init(width: 320, height: 240, framebuffer: "/tmp/fb1")
   end
 
-  test "start/1 passes opt-in buffered framebuffer options through to the backend" do
+  test "init/1 passes opt-in buffered framebuffer options through to the backend" do
     expect(LovyanGFX.MockBackend, :start, fn opts ->
       assert opts == [
                width: 854,
@@ -59,22 +59,20 @@ defmodule LovyanGFXTest do
     end)
 
     assert :ok =
-             legacy_start([
-               [
-                 width: 854,
-                 height: 480,
-                 framebuffer: "/dev/fb0",
-                 framebuffer_mode: :buffered_rgb565,
-                 swap_bytes: true,
-                 output_rotation: 180
-               ]
-             ])
+             LovyanGFX.init(
+               width: 854,
+               height: 480,
+               framebuffer: "/dev/fb0",
+               framebuffer_mode: :buffered_rgb565,
+               swap_bytes: true,
+               output_rotation: 180
+             )
   end
 
-  test "start/1 rejects invalid options before reaching the backend" do
-    assert {:error, :invalid_options} = legacy_start([%{width: 800}])
-    assert {:error, {:invalid_option, :width, 0}} = legacy_start([[width: 0]])
-    assert {:error, {:invalid_option, :framebuffer, ""}} = legacy_start([[framebuffer: ""]])
+  test "init/1 rejects invalid options before reaching the backend" do
+    assert {:error, {:invalid_options, %{width: 800}}} = LovyanGFX.init(%{width: 800})
+    assert {:error, {:invalid_options, [width: 0]}} = LovyanGFX.init(width: 0)
+    assert {:error, {:invalid_options, [framebuffer: ""]}} = LovyanGFX.init(framebuffer: "")
   end
 
   test "render/1 normalizes commands before delegating to the backend" do
@@ -171,5 +169,11 @@ defmodule LovyanGFXTest do
     end
   end
 
-  defp legacy_start(args), do: apply(LovyanGFX, :start, args)
+  test "removed functions are not exported" do
+    assert Code.ensure_loaded?(LovyanGFX)
+    assert Code.ensure_loaded?(LovyanGFX.Color)
+    refute function_exported?(LovyanGFX, :start, 0)
+    refute function_exported?(LovyanGFX, :start, 1)
+    refute function_exported?(LovyanGFX.Color, :rgb565, 3)
+  end
 end

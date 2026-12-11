@@ -2,10 +2,15 @@
 
 ## 未リリース
 
+### 破壊的変更
+
+- 非推奨の `LovyanGFX.start()` / `LovyanGFX.start(opts)` と `LovyanGFX.Color.rgb565(r, g, b)` を削除。代わりに `LovyanGFX.init/0,1` と `LovyanGFX.Color.color565/3` を使用する。
+
 ### ライセンス管理
 
 - REUSE によるファイル単位のライセンス・著作権情報を整備。今後の初回 Apache ライセンス版では first-party source code を Apache-2.0、文書を CC-BY-4.0、単純な設定を CC0-1.0 とし、第三者素材は元のライセンスを維持する。
 - 公開済みの v0.1.0 は MIT ライセンスのまま変更しない。
+
 ## v0.1.0 - 2026-12-11
 
 LovyanGFX Elixir の初回公開版です。Elixir から Linux framebuffer を利用して描画する API と、Nerves 向け Quickstart を提供します。
