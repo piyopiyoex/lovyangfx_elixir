@@ -60,6 +60,11 @@ defmodule LovyanGFX.MixProject do
         "README.md",
         "CHANGELOG.md",
         "docs/migration-guide.md",
+        "docs/common-api-guide.md",
+        "docs/api-compatibility.md",
+        "docs/font-coverage.md",
+        "docs/font-coverage.txt",
+        "docs/visual-extended.md",
         "mix.exs",
         ".formatter.exs",
         "tools/update_lovyangfx"
@@ -73,7 +78,16 @@ defmodule LovyanGFX.MixProject do
     [
       main: "readme",
       source_ref: "v#{@version}",
-      extras: ["README.md", "CHANGELOG.md", "docs/migration-guide.md"]
+      extras: [
+        "README.md",
+        "CHANGELOG.md",
+        "docs/migration-guide.md",
+        "docs/common-api-guide.md",
+        "docs/api-compatibility.md",
+        "docs/font-coverage.md",
+        "docs/font-coverage.txt",
+        "docs/visual-extended.md"
+      ]
     ]
   end
 end
