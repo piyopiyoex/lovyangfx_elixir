@@ -1,6 +1,6 @@
 # 共通 API への移行ガイド（LovyanGFX Elixir）
 
-対象: LovyanGFX Elixir v0.1.0 の共通 API。共通仕様は [api-compatibility.md](api-compatibility.md)、検証状況は [ロードマップ](api-alignment-roadmap.md) を参照してください。
+対象: LovyanGFX Elixir v0.1.0 の共通 API。共通仕様は [api-compatibility.md](api-compatibility.md)、検証状況は [ロードマップ](https://github.com/piyopiyoex/lovyangfx_elixir/blob/main/docs/api-alignment-roadmap.md) を参照してください。
 
 共通 API を初めて使う場合は、先に [共通 API ガイド](common-api-guide.md) を読んでください。この文書は既存コードを新しい facade へ移行するときの差分を説明します。
 

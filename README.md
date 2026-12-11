@@ -31,7 +31,7 @@ alias LovyanGFX, as: LGFX
 :ok = LGFX.close()
 ~~~
 
-共通 API の考え方と命令例は [共通 API ガイド](docs/common-api-guide.md)、既存コードからの変更点は [移行ガイド](docs/migration-guide.md) を参照してください。文書全体の入口は [ドキュメント案内](docs/README.md) です。Linux framebuffer の準備、ドライバー読み込み、console の切り離しは引き続き Nerves アプリ側の責務です。
+共通 API の考え方と命令例は [共通 API ガイド](docs/common-api-guide.md)、既存コードからの変更点は [移行ガイド](docs/migration-guide.md) を参照してください。文書全体の入口は [ドキュメント案内](https://github.com/piyopiyoex/lovyangfx_elixir/blob/main/docs/README.md) です。Linux framebuffer の準備、ドライバー読み込み、console の切り離しは引き続き Nerves アプリ側の責務です。
 
 ## このパッケージがやらないこと
 
