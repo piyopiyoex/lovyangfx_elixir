@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 piyopiyo.ex contributors
+#
+# SPDX-License-Identifier: Apache-2.0
+
 defmodule LovyanGFX.Examples.MovingIcons.Renderer do
   @moduledoc """
   Supervisor child for the native MovingIcons smoke-test renderer.

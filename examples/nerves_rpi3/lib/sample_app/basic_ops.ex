@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 piyopiyo.ex contributors
+#
+# SPDX-License-Identifier: Apache-2.0
+
 defmodule SampleApp.BasicOps do
   @moduledoc "Direct drawing and an animated RGB565 sprite on one 800 x 480 screen."
 

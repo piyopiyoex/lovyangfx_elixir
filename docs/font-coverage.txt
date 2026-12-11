@@ -1,5 +1,5 @@
-# SPDX-FileCopyrightText: 2026 Masatoshi Nishiguchi
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 piyopiyo.ex contributors
+# SPDX-License-Identifier: CC-BY-4.0
 # Common :jp minimum repertoire (Unicode BMP), one inclusive range per line.
 U+0020
 U+0023

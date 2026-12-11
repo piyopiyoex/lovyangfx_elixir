@@ -25,6 +25,7 @@
 
 ```sh
 mix deps.get --check-locked
+reuse lint --plain
 mix format --check-formatted
 mix test --include native
 MIX_ENV=docs mix deps.get --check-locked

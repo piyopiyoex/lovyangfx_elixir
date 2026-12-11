@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 piyopiyo.ex contributors
+#
+# SPDX-License-Identifier: Apache-2.0
+
 defmodule LovyanGFX do
   @moduledoc """
   Elixir API for LovyanGFX framebuffer rendering.

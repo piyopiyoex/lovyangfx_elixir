@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 piyopiyo.ex contributors
+#
+# SPDX-License-Identifier: Apache-2.0
+
 defmodule SampleApp.ApiDemo do
   @moduledoc """
   LovyanGFX の描画 API を確認する静止画デモです。

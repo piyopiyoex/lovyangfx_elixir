@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 piyopiyo.ex contributors
+#
+# SPDX-License-Identifier: Apache-2.0
+
 defmodule LovyanGFX.Color do
   @moduledoc """
   RGB565 色の正規化と変換を行います。

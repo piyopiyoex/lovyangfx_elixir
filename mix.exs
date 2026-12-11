@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 piyopiyo.ex contributors
+#
+# SPDX-License-Identifier: Apache-2.0
+
 defmodule LovyanGFX.MixProject do
   use Mix.Project
 
@@ -56,7 +60,9 @@ defmodule LovyanGFX.MixProject do
         "c_src/lovyangfx_nif.cpp",
         "priv/.gitkeep",
         "Makefile",
-        "LICENSE",
+        "LICENSES",
+        "NOTICE",
+        "REUSE.toml",
         "README.md",
         "CHANGELOG.md",
         "docs/api-guide.md",
@@ -68,7 +74,12 @@ defmodule LovyanGFX.MixProject do
         ".formatter.exs",
         "tools/update_lovyangfx"
       ],
-      licenses: ["MIT"],
+      licenses: [
+        "Apache-2.0",
+        "BSD-2-Clause",
+        "CC-BY-4.0",
+        "CC0-1.0"
+      ],
       links: %{"GitHub" => @source_url}
     ]
   end

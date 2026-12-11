@@ -1,5 +1,7 @@
 # lovyangfx_elixir
 
+[![REUSE status](https://api.reuse.software/badge/github.com/piyopiyoex/lovyangfx_elixir)](https://api.reuse.software/info/github.com/piyopiyoex/lovyangfx_elixir)
+
 Elixir から [LovyanGFX](https://github.com/lovyan03/LovyanGFX) を使って Linux framebuffer に描画するためのライブラリです。NIF を通じて図形、文字、画像、スプライトを描画できます。
 
 Nerves を主な利用環境としていますが、`/dev/fb0` を利用できる Linux 環境でも使用できます。実際に利用できる機能や描画結果は、framebuffer の形式とディスプレイドライバーに依存します。
@@ -93,4 +95,9 @@ mix test --include native
 
 ## ライセンス
 
-MIT
+- First-party source code in the current development line: Apache-2.0.
+- Documentation and project-created visual material: CC-BY-4.0.
+- Trivial configuration: CC0-1.0.
+- Third-party code, fonts, and assets retain their original licenses and notices. See `LICENSES/`, `NOTICE`, and `REUSE.toml`.
+
+The already-published Hex release `0.1.0` remains under MIT. The Apache-2.0 licensing policy applies to a subsequent release.
