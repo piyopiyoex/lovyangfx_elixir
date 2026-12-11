@@ -2,7 +2,7 @@
 
 このページでは、AtomLGFX（AtomVM / ESP32）と LovyanGFX Elixir（Nerves / Linux）で共通する描画 API を、最初の一画面から順に説明します。
 
-> **公開版について:** この API は共通 API 整合化 PR の未リリース変更です。現在公開中の Hex パッケージにすべて含まれているとは限りません。試すときは、Elixir パッケージとネイティブ firmware を同じ対応リビジョンにそろえてください。
+> **バージョンと firmware の対応:** このガイドは AtomLGFX と LovyanGFX Elixir の共通 API を説明します。古い release tag には、ここに記載したすべての命令が含まれているとは限りません。Hex package と native firmware は同じ release tag にそろえ、source checkout から試す場合も Elixir code と firmware を同じ commit から構築してください。
 
 ## まず覚えること
 
