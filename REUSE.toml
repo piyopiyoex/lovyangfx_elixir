@@ -1,0 +1,71 @@
+# SPDX-FileCopyrightText: NONE
+#
+# SPDX-License-Identifier: CC0-1.0
+
+version = 1
+
+# Trivial configuration and generated dependency metadata.
+[[annotations]]
+path = [
+  ".formatter.exs",
+  ".gitignore",
+  "mix.lock",
+  "config/dev.exs",
+  "REUSE.toml",
+  "NOTICE",
+  "priv/.gitkeep",
+  "examples/nerves_rpi3/.formatter.exs",
+  "examples/nerves_rpi3/.gitignore",
+  "examples/nerves_rpi3/config/host.exs",
+  "examples/nerves_rpi3/mix.lock",
+  "examples/nerves_rpi3/rel/vm.args.eex",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "CC0-1.0"
+
+# Project documentation and project-created visual material.
+[[annotations]]
+path = [
+  "*.md",
+  "docs/**",
+  "docs/font-coverage.txt",
+  "docs/assets/**",
+  "examples/**/*.md",
+  "examples/nerves_rpi3/assets/**",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 piyopiyo.ex contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# First-party implementation, tests, tools, and build logic.
+[[annotations]]
+path = [
+  ".github/workflows/**",
+  "mix.exs",
+  "justfile",
+  "Makefile",
+  "c_src/lovyangfx_nif.cpp",
+  "config/config.exs",
+  "examples/nerves_rpi3/config/config.exs",
+  "examples/nerves_rpi3/config/target.exs",
+  "examples/nerves_rpi3/config/runtime.exs",
+  "lib/**",
+  "test/**",
+  "tools/**",
+  "examples/nerves_rpi3/mix.exs",
+  "examples/nerves_rpi3/lib/**",
+  "examples/nerves_rpi3/test/**",
+  "examples/nerves_rpi3/tools/**",
+  "examples/nerves_rpi3/rootfs_overlay/**",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 piyopiyo.ex contributors"
+SPDX-License-Identifier = "Apache-2.0"
+
+# RGB565 icon artwork is extracted from the upstream LovyanGFX MovingIcons example.
+[[annotations]]
+path = "c_src/icons.cpp"
+precedence = "override"
+SPDX-FileCopyrightText = "2020 lovyan03 (https://github.com/lovyan03)"
+SPDX-License-Identifier = "BSD-2-Clause"

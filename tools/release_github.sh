@@ -1,6 +1,6 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: 2026 Masatoshi Nishiguchi
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 piyopiyo.ex contributors
+# SPDX-License-Identifier: Apache-2.0
 
 # GitHub Release の作成補助。Hex への公開は別途手動で行う。
 set -eu

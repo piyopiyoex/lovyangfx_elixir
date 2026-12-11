@@ -1,0 +1,11 @@
+Third-party notices
+
+This project downloads LovyanGFX 1.3.1 from the upstream repository during the native build. The downloaded source retains its own license and copyright notices. Consult the upstream `license.txt`, `src/lgfx/Fonts/efont/COPYRIGHT.txt`, and IPA Font License file for the terms applicable to the compiled components:
+
+- [LovyanGFX license.txt](https://github.com/lovyan03/LovyanGFX/blob/1.3.1/license.txt)
+- [efont copyright notice](https://github.com/lovyan03/LovyanGFX/blob/1.3.1/src/lgfx/Fonts/efont/COPYRIGHT.txt)
+- [IPA Font License](https://github.com/lovyan03/LovyanGFX/blob/1.3.1/src/lgfx/Fonts/IPA/IPA_Font_License_Agreement_v1.0.txt)
+
+The RGB565 icon arrays in `c_src/icons.cpp` are extracted from the upstream `examples/Sprite/MovingIcons/MovingIcons.ino`. Copyright 2020 lovyan03. The file is identified as BSD-2-Clause and the corresponding license text is included in `LICENSES/BSD-2-Clause.txt`.
+
+This file is informational. Per-file SPDX metadata, the license texts in `LICENSES/`, and the upstream notices determine the applicable terms.

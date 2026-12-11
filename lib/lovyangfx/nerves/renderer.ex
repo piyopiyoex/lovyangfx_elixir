@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 piyopiyo.ex contributors
+#
+# SPDX-License-Identifier: Apache-2.0
+
 defmodule LovyanGFX.Nerves.Renderer do
   @moduledoc """
   Nerves-friendly supervisor child for initializing the LovyanGFX renderer.

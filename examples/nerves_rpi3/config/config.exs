@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 piyopiyo.ex contributors
+#
+# SPDX-License-Identifier: Apache-2.0
+
 import Config
 
 config :sample_app, display: [width: 800, height: 480, framebuffer: "/dev/fb0"]

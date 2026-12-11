@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 piyopiyo.ex contributors
+#
+# SPDX-License-Identifier: Apache-2.0
+
 # 開発時の補助コマンド。従来の Mix / Make / Nerves による手順も利用できます。
 set shell := ["sh", "-eu", "-c"]
 set positional-arguments

@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 piyopiyo.ex contributors
+#
+# SPDX-License-Identifier: Apache-2.0
+
 # LovyanGFX の Linux framebuffer 描画機能を Erlang NIF としてビルドする。
 # elixir_make から呼び出される。Nerves では CC / CXX と ERTS_INCLUDE_DIR
 # により対象環境のツールチェーンと NIF ヘッダーが指定される。

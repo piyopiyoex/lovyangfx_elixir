@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 piyopiyo.ex contributors
+#
+# SPDX-License-Identifier: Apache-2.0
+
 Code.require_file("../tools/display_profile.exs", __DIR__)
 
 defmodule DisplayProfileTest do

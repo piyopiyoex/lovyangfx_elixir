@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 piyopiyo.ex contributors
+#
+# SPDX-License-Identifier: Apache-2.0
+
 defmodule LovyanGFX.Font do
   @moduledoc """
   Font normalization helpers for LovyanGFX commands.

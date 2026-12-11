@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 piyopiyo.ex contributors
+#
+# SPDX-License-Identifier: Apache-2.0
+
 defmodule LovyanGFX.Errors do
   @moduledoc "API のエラー理由を利用者向けの文字列に変換します。"
 

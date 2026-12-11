@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 piyopiyo.ex contributors
+#
+# SPDX-License-Identifier: Apache-2.0
+
 Code.require_file("display_profile.exs", __DIR__)
 
 case {System.argv(), System.get_env("MIX_TARGET", "rpi3")} do
