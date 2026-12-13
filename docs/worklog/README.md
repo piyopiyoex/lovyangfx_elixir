@@ -26,6 +26,7 @@ Phase 1〜4 の逐次メモは上の実装記録に統合しました。個々�
 | 2026-12-10 | [旧 Nerves デモとの整合性と描画回帰検証](20261210-quickstart-demo-parity.md) |
 | 2026-12-10 | [Quickstart の二画面構成とタッチ操作](20261210-quickstart-touch-navigation.md) |
 | 2026-12-10 | [開発用 justfile の追加](20261210-justfile.md) |
+| 2026-12-13 | [Quickstart のパスワード認証と開発環境の整備](2026-12-13-quickstart-password-auth.md) |
 
 ## CI・品質検査
 

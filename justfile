@@ -98,4 +98,9 @@ example := "examples/nerves_rpi3"
     case "$1" in rpi3|rpi4) ;; *) echo "target には rpi3 または rpi4 を指定してください。" >&2; exit 1 ;; esac
     case "$2" in ""|-*) echo "対象機器のホスト名または IP アドレスを指定してください。" >&2; exit 1 ;; esac
     cd {{ example }} && MIX_TARGET="$1" MIX_ENV=dev mix firmware.gen.script
-    cd {{ example }} && MIX_TARGET="$1" MIX_ENV=dev ./upload.sh "$2"
+    case "$2" in *@*) destination="$2" ;; *) destination="nerves@$2" ;; esac; cd {{ example }} && MIX_TARGET="$1" MIX_ENV=dev ./upload.sh "$destination"
+
+# Quickstart の IEx に接続する（既定のユーザー名は nerves）。
+@ssh host:
+    case "$1" in ""|-*) echo "対象機器のホスト名または IP アドレスを指定してください。" >&2; exit 1 ;; esac
+    case "$1" in *@*) destination="$1" ;; *) destination="nerves@$1" ;; esac; ssh "$destination"
