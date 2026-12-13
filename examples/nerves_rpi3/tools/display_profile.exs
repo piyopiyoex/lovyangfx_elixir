@@ -6,8 +6,8 @@ defmodule DisplayProfile do
   @moduledoc false
 
   @system_refs %{
-    rpi3: "37b59492bf6b531288265883e27b6877e222f22d",
-    rpi4: "d84a00d6e074e954a6dcb2c07202d4aa4ecf7aa5"
+    rpi3: "1aa1fdfe4aecd3070cc25d14b3ab5ea3fb8cbd48",
+    rpi4: "034e5dd20c027cc1861f400023432b3ebbbb7b9e"
   }
   @default_resource ~S(file-resource config.txt { host-path = "${NERVES_SYSTEM}/images/config.txt" })
 

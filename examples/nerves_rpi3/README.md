@@ -20,8 +20,8 @@ Raspberry Pi 3 の framebuffer から取得した実機画面（800 × 480）。
 
 | 対象 | 確認状況 |
 | --- | --- |
-| Raspberry Pi 3 / ARMv7、800 × 480、32-bit framebuffer | システム標準の boot 設定で firmware 構築、OTA、描画、タッチ操作を確認済み |
-| Raspberry Pi 4 | target 設定と依存関係の取得を確認済み。firmware 構築・実機動作は未検証 |
+| Raspberry Pi 3 / ARMv7、800 × 480、32-bit framebuffer | 更新前の system で描画・タッチを確認済み。v2.1.0-dsi-media.0 で firmware 構築・OTA・起動・描画 API の smoke test を確認済み。更新後の画面目視・タッチは未確認 |
+| Raspberry Pi 4 / AArch64 | v2.1.0-dsi-media.0 で firmware 構築と NIF の同梱を確認済み。実機動作は未検証 |
 | Linux ホスト | NullBackend による Quickstart テスト。物理画面への描画は行わない |
 | 任意の `rpi_7inch` profile | 生成用の設定・テストあり。実機の boot・OTA は未検証 |
 
@@ -48,15 +48,25 @@ flowchart TD
 
 ## 準備
 
-- Raspberry Pi 3（実機検証済み）、または Raspberry Pi 4（設定追加・実機未検証）、800 × 480 の DSI ディスプレイ、電源、予備の microSD カード。
+- Raspberry Pi 3（実機検証済み）、または Raspberry Pi 4（firmware 構築済み・実機未検証）、800 × 480 の DSI ディスプレイ、電源、予備の microSD カード。
 - Ethernet 接続と SSH クライアント（または利用可能なシリアルコンソール）。
-- [Nerves 開発環境](https://hexdocs.pm/nerves/getting-started.html)、Erlang/OTP 29 に対応する Elixir、`fwup`、Git、カスタムシステムのビルドに必要なツール。
+- [Nerves 開発環境](https://hexdocs.pm/nerves/getting-started.html)、Erlang/OTP 29 に対応する Elixir、`fwup`、Git、NIF の構築に必要な開発ツール。
 
-この例では [nerves_system_rpi3_dsi_media](https://github.com/piyopiyoex/nerves_system_rpi3_dsi_media) のコミット `37b59492bf6b531288265883e27b6877e222f22d` を使用します。Nerves 1.15.2 と依存関係は `mix.lock` で固定しています。このカスタムシステムにはビルド済み artifact の配布先がないため、初回は Buildroot でシステムを構築します。時間とディスク容量が必要です。
+この例では [nerves_system_rpi3_dsi_media](https://github.com/piyopiyoex/nerves_system_rpi3_dsi_media/tree/1aa1fdfe4aecd3070cc25d14b3ab5ea3fb8cbd48) と [nerves_system_rpi4_dsi_media](https://github.com/piyopiyoex/nerves_system_rpi4_dsi_media/tree/034e5dd20c027cc1861f400023432b3ebbbb7b9e) の `v2.1.0-dsi-media.0` に対応するコミットを固定して使用します。Nerves 1.15.2、toolchain 15.3.0 とその他の依存関係は `mix.lock` で固定しています。
 
-Pi 4 は旧 `hello_nerves_lovyangfx_7inch` の lockfile にある [nerves_system_rpi4_dsi_media](https://github.com/piyopiyoex/nerves_system_rpi4_dsi_media/tree/d84a00d6e074e954a6dcb2c07202d4aa4ecf7aa5) の同じコミットを固定して使用します。Pi 4 の依存取得は確認済みですが、firmware の構築・実機動作は未検証です。
+ビルド済み system artifact は GitHub Releases から自動取得します。両 target とも空の cache からの取得と firmware 構築を確認済みです（[検証記録 #25](https://github.com/piyopiyoex/lovyangfx_elixir/pull/25)）。通常は Buildroot の構築や `NERVES_SYSTEM` の指定は不要です。取得できない場合は release、固定 commit、ネットワーク、空き容量を確認してください。system 自体のソース構築は別途行います。CI の実行方法は [ファームウェアの CI 構築](../../docs/firmware-ci.md) を参照してください。
 
 以下のコマンドは、すべて **`examples/nerves_rpi3/`** で実行します。ルートで実行するライブラリの `mix test` とは別の Mix プロジェクトです。Pi 4 では各コマンドの `MIX_TARGET=rpi3` を `MIX_TARGET=rpi4` に置き換えてください。
+
+### 開発ツールのバージョン
+
+リポジトリルートの [`.tool-versions`](../../.tool-versions) に従って開発ツールを準備してください。mise を利用する場合は、リポジトリルートで次を実行します。
+
+```sh
+mise install
+```
+
+mise の shell activation が無効な場合は、以降のコマンドに `mise exec --` を付けて実行してください。
 
 ## 1. 依存関係を取得する
 
@@ -65,7 +75,9 @@ mix archive.install hex nerves_bootstrap '~> 1.11'
 MIX_TARGET=rpi3 mix deps.get --check-locked
 ```
 
-SSH を使う場合は、既存の自分の SSH 公開鍵ファイルを用意します。例では `~/.ssh/id_ed25519.pub` を使用します。秘密鍵はファームウェアに含めません。公開鍵を指定しない場合はシリアルなど別のアクセス手段を事前に確保してください。
+SSH は既定でパスワード `nerves` を使用します。ユーザー名は任意なので、PC ごとのユーザー名や公開鍵の準備は不要です。誰でも知ることができるデモ用の認証情報なので、信頼できる隔離ネットワークでのみ使用してください。SSH から任意のコード実行や firmware 更新が可能です。公開ネットワークや本番環境では使用しないでください。
+
+公開鍵認証を使う場合は、構築時に `NERVES_SSH_PUBLIC_KEY="$HOME/.ssh/id_ed25519.pub"` を指定します。この場合、パスワード認証は無効になります。秘密鍵は firmware に含めません。NervesSSH は既存のデータ領域に保存された公開鍵も読み込むため、OTA 更新だけでは過去の公開鍵は削除されません。
 
 ## 2. ディスプレイを選んでファームウェアを構築する
 
@@ -74,10 +86,10 @@ SSH を使う場合は、既存の自分の SSH 公開鍵ファイルを用意�
 `NERVES_DISPLAY_PROFILE` を指定しない場合は、カスタムシステム標準の boot 設定を使います。まずはこちらを試してください。
 
 ```sh
-MIX_TARGET=rpi3 NERVES_SSH_PUBLIC_KEY="$HOME/.ssh/id_ed25519.pub" mix firmware
+MIX_TARGET=rpi3 mix firmware
 ```
 
-必要に応じて書き込み後の SD カードの起動対象 boot slot（初回は通常 `BOOT-A`）の `config.txt` で、使用するパネルに対応した overlay を有効にします。`AUTOBOOT` の空の `config.txt` と混同しないでください。カスタムシステムの [DSI 設定の説明](https://github.com/piyopiyoex/nerves_system_rpi3_dsi_media/blob/37b59492bf6b531288265883e27b6877e222f22d/docs/nerves-system-customization-details.md) を参照してください。手動変更は OTA で引き継がれるとは限りません。
+必要に応じて書き込み後の SD カードの起動対象 boot slot（初回は通常 `BOOT-A`）の `config.txt` で、使用するパネルに対応した overlay を有効にします。`AUTOBOOT` の空の `config.txt` と混同しないでください。カスタムシステムの [DSI 設定の説明](https://github.com/piyopiyoex/nerves_system_rpi3_dsi_media/blob/1aa1fdfe4aecd3070cc25d14b3ab5ea3fb8cbd48/docs/nerves-system-customization-details.md) を参照してください。手動変更は OTA で引き継がれるとは限りません。
 
 ### オプション: 初代 Raspberry Pi 7 インチ Touch Display の KMS profile
 
@@ -86,8 +98,7 @@ MIX_TARGET=rpi3 NERVES_SSH_PUBLIC_KEY="$HOME/.ssh/id_ed25519.pub" mix firmware
 ```sh
 MIX_TARGET=rpi3 elixir tools/prepare_display_profile.exs rpi_7inch
 
-MIX_TARGET=rpi3 NERVES_DISPLAY_PROFILE=rpi_7inch \
-  NERVES_SSH_PUBLIC_KEY="$HOME/.ssh/id_ed25519.pub" mix firmware
+MIX_TARGET=rpi3 NERVES_DISPLAY_PROFILE=rpi_7inch mix firmware
 ```
 
 プロファイルの生成先は Pi 3 が `config/generated/rpi_7inch/`、Pi 4 が `config/generated/rpi4/rpi_7inch/`（Git 管理対象外）です。Pi 4 では既存の KMS 設定を残し、display auto-detect を無効化して `[all]` に明示的な DSI overlay を追加します。システムの固定コミットを確認し、元の `fwup.conf.eex` を展開して `config.txt` のリソースだけを差し替えます。システムの依存ファイルやパーティション定義を変更しません。checkout の移動後やシステムの更新時は再生成してください。
@@ -108,13 +119,29 @@ Raspberry Pi に microSD とディスプレイ、Ethernet を接続して起動�
 
 ## 4. タッチ操作または IEx で描画を試す
 
-DHCP で割り当てられた IP アドレス、またはデバイス固有の mDNS ホスト名を確認して SSH 接続します。
+同じ LAN 上で `nerves.local` とデバイス固有の mDNS ホスト名（例: `nerves-xxxx.local`）の両方を使用できます。Nerves デバイスが 1 台の場合は `nerves.local` が便利です。
+
+```sh
+ssh nerves.local
+```
+
+複数の Nerves デバイスがある場合は、対象機器の固有名または DHCP で割り当てられた IP アドレスを使用します。
 
 ```sh
 ssh nerves-xxxx.local
 ```
 
-`nerves-xxxx.local` は例です。複数の Nerves デバイスがある場合は必ず対象を特定します。
+通常のパスワード入力画面には次の案内が表示されます。`nerves` を入力してください。
+
+```text
+LovyanGFX Quickstart
+Demo password: nerves
+Password:
+```
+
+SSH クライアントによっては PC のユーザー名が表示されることもありますが、デモのパスワードは同じです。公開鍵認証を選択した場合は対応する秘密鍵を使用します。
+
+`nerves-xxxx.local` は例です。実際のホスト名に置き換えてください。IEx の `hostname()` でも確認できます。複数台が同じ `nerves.local` を広告すると接続先が曖昧になるため、OTA 更新にも固有名または IP アドレスを使用してください。
 
 IEx では NervesMOTD と Toolshed に加えて、サンプルの一覧を表示します。タッチ操作だけで試す場合は SSH 接続は不要です。
 
@@ -209,12 +236,14 @@ API を直接呼ぶ操作は `SampleApp` の直列化を経由しません。別
 
 ## 5. アプリを更新する（OTA）
 
-対象デバイスを確認し、選択したディスプレイ設定と SSH 公開鍵を維持して `mix firmware` を再実行します。`rpi_7inch` を使う場合は、プロファイル生成と `NERVES_DISPLAY_PROFILE=rpi_7inch` の指定を忘れないでください。
+対象デバイスを確認し、選択したディスプレイ設定と SSH 認証方式を維持して `mix firmware` を再実行します。`rpi_7inch` を使う場合は、プロファイル生成と `NERVES_DISPLAY_PROFILE=rpi_7inch` の指定を忘れないでください。
 
 ```sh
 MIX_TARGET=rpi3 mix firmware.gen.script
 MIX_TARGET=rpi3 ./upload.sh nerves-xxxx.local
 ```
+
+パスワードを求められたら `nerves` を入力します。初回の移行では、現在稼働している firmware の認証方式で OTA 接続します。ユーザー名 `nerves` が必須の旧 firmware では `nerves@ホスト名` を指定してください。旧 firmware が公開鍵認証の場合は従来の秘密鍵を使って更新し、再起動後に新しい認証方式を確認してください。
 
 `upload.sh` の実行時にも `MIX_TARGET` を指定します。省略すると既定の `rpi0` の成果物を検索する場合があります。対象が本当にサンプル用デバイスであることを確認してから実行します。普段のアプリを動かしている機器を不用意に上書きしないでください。
 
@@ -237,7 +266,7 @@ SampleApp.basic_ops()
 ```sh
 just setup
 just check-quickstart
-NERVES_SSH_PUBLIC_KEY="$HOME/.ssh/id_ed25519.pub" just firmware
+just firmware
 ```
 
 `just firmware` は Raspberry Pi 3 向けの firmware を構築するだけで、書き込みは行いません。Pi 4 向けは `just firmware rpi4` です（実機未検証）。公開鍵のパスや `NERVES_DISPLAY_PROFILE` は必要に応じて環境変数で指定します。任意の display profile を使う場合は、前述の生成手順を先に実行してください。
@@ -246,7 +275,10 @@ OTA 更新は別のコマンドです。対象機器を確認し、構築済み�
 
 ```sh
 just upload rpi3 nerves-xxxx.local
+just ssh nerves-xxxx.local
 ```
+
+`just ssh` と `just upload` は旧 firmware との互換性のため、ユーザー名を省略すると `nerves` を使用します。明示する場合は `user@host` を指定できます。新しい firmware では通常の `ssh ホスト名` でも接続できます。
 
 `just upload` は `upload.sh` を生成してから、既存の firmware を指定した機器に書き込みます。既存の `upload.sh` がある場合は上書き確認が表示されることがあります。firmware の再構築は行いません。通常の Mix コマンド、microSD への書き込み、IEx の操作はこれまで通り利用できます。
 
@@ -288,7 +320,7 @@ CI でもこの独立したプロジェクトをチェックします。ホス�
 | Nerves bootstrap が見つからない | `mix archive.install hex nerves_bootstrap '~> 1.11'` |
 | システム構築が長い | 初回の Buildroot 構築。ツール、空き容量、ログを確認 |
 | fwup 設定が見つからない | `rpi_7inch` の生成コマンドを再実行し、環境変数を確認 |
-| SSH で接続できない | Ethernet、DHCP、対象ホスト、ファームウェアに組み込んだ公開鍵を確認 |
+| SSH で接続できない | Ethernet、DHCP、対象ホスト、パスワード（旧 firmware ではユーザー名、公開鍵認証の場合は対応する鍵も）を確認 |
 | `{:error, {:framebuffer_not_ready, ...}}` | `File.exists?("/dev/fb0")`、`cmd("ls -l /dev/fb0")`、パネル overlay を確認 |
 | `:framebuffer_init_failed` / `:demo_exception` | `RingLogger.attach()` でログ、NIF のビルド、framebuffer のアクセス権や設定を確認 |
 | `:unexpected_display_size` | 設定と `LovyanGFX.width()` / `height()` の一致、描画 rotation を確認 |

@@ -17,3 +17,7 @@ ADR は、実装手順ではなく、将来の変更時にも参照する設計�
 | --- | --- |
 | [0001: device 固有 framebuffer 差分](0001-device固有のframebuffer差分をopt-in-capabilityとして扱う.md) | public drawing API を維持し、buffered mode を opt-in capability とする |
 | [0002: direct BGRA32 image transfer](0002-direct-bgra32-image-transfer.md) | framebuffer 固有の色・座標・低色深度変換を native adapter に集約する |
+
+## 開発・保守
+
+- [CI と品質検査の統一](2026-12-11-ci-alignment.md)

@@ -10,3 +10,4 @@
 | 日本語フォントの収録文字 | [日本語フォント](font-coverage.md) |
 | Raspberry Pi での構築と実機操作 | [Nerves Quickstart](../examples/nerves_rpi3/README.md) |
 | リリース内容 | [変更履歴](../CHANGELOG.md) |
+| 開発・品質検査 | [CI と品質検査](ci.md) |

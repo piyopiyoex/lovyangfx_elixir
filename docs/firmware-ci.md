@@ -2,20 +2,29 @@
 
 ## 目的
 
-ホスト検査とは別に、固定したカスタム Raspberry Pi 3 システムで NIF をクロスコンパイルし、Quickstart の firmware を構築する。 実機への書き込み、公開、画面表示の確認は行わない。
+通常の CI はホスト上でライブラリと Quickstart を検査する。別 workflow の Firmware build では、公開済みの Nerves system artifact を使い、実際に Pi 3（ARMv7）と Pi 4（AArch64）向けの NIF をクロスコンパイルし、firmware を構築する。最終的な root filesystem 内の NIF を取り出し、ELF の Machine が target と一致することも確認する。
+
+Nerves system の構築・配布は system 側の責務とする。本リポジトリでは Buildroot を再構築せず、Quickstart の固定依存と通常の Nerves artifact 取得手順を利用する。artifact が取得できなければ firmware 構築は失敗する。独自のダウンロード処理や永続 cache は追加しない。
 
 ## 実行
 
-GitHub Actions の Firmware build を手動実行する。初回は workflow の変更を含む PR で試行する。カスタムシステムには配布済み artifact がないため、Buildroot の構築時間とディスク容量を確認するまで通常の PR の必須検査にはしない。
+GitHub Actions の Firmware build を手動実行する。workflow 自体を変更する PR でも実行する。通常の PR の必須検査にはせず、NIF・依存関係・system を更新するときなどに必要に応じて実行する。
 
-- runner: ubuntu-24.04
-- Elixir 1.20 / OTP 29、nerves_bootstrap 1.15.0、fwup 1.17.2、例示アプリの lockfile と固定カスタムシステム。
-- EIM / fwup の配布ファイルは SHA256 を照合して導入する。
-- 成功時の firmware は Actions artifact として 7 日間保管する。配布用リリースではない。
-- 240 分の上限を設け、重複実行は取り消す。
+- runner: Ubuntu 24.04、Elixir 1.20 / OTP 29。
+- Nerves bootstrap 1.15.0、fwup 1.17.2（配布ファイルの SHA-256 を照合）。
+- Pi 3 / Pi 4 は別 job として並列実行し、各 job の上限は 30 分とする。
+- `just firmware rpi3` / `just firmware rpi4` を使用する。
+- 生成した firmware は CI 内で検査するだけで、Actions artifact として保存・配布しない。
 
-ローカルでは既存の構築手順に従い、`just firmware rpi3`（CI 整備後は `just build-firmware rpi3` も使用可能） を実行する。
+ローカルでもリポジトリルートから同じコマンドを実行できる。
 
-## 確認状況
+```sh
+just firmware rpi3
+just firmware rpi4
+```
 
-workflow を追加した時点では CI 上の firmware 構築は未確認。実行結果、依存導入、所要時間、ディスク使用量を確認してから必須化を検討する。成功しても実機の起動、描画、タッチ、OTA は別途確認する。
+## 検証範囲
+
+[PR #25](https://github.com/piyopiyoex/lovyangfx_elixir/pull/25) で公開済みの両 system artifact を空の cache から自動取得し、firmware 構築に成功した。Pi 3 は OTA・起動・描画 API の smoke test も実施済み。Pi 4 は実機未検証。
+
+この workflow の成功は firmware の構築・NIF の同梱と architecture の確認を意味する。起動、実機での NIF ロード、画面表示、タッチ、OTA、配布条件の確認は別途行う。
