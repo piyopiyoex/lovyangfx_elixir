@@ -119,7 +119,13 @@ Raspberry Pi に microSD とディスプレイ、Ethernet を接続して起動�
 
 ## 4. タッチ操作または IEx で描画を試す
 
-DHCP で割り当てられた IP アドレス、またはデバイス固有の mDNS ホスト名を確認して SSH 接続します。
+同じ LAN 上で `nerves.local` とデバイス固有の mDNS ホスト名（例: `nerves-xxxx.local`）の両方を使用できます。Nerves デバイスが 1 台の場合は `nerves.local` が便利です。
+
+```sh
+ssh nerves.local
+```
+
+複数の Nerves デバイスがある場合は、対象機器の固有名または DHCP で割り当てられた IP アドレスを使用します。
 
 ```sh
 ssh nerves-xxxx.local
@@ -135,7 +141,7 @@ Password:
 
 SSH クライアントによっては PC のユーザー名が表示されることもありますが、デモのパスワードは同じです。公開鍵認証を選択した場合は対応する秘密鍵を使用します。
 
-`nerves-xxxx.local` は例です。複数の Nerves デバイスがある場合は必ず対象を特定します。
+`nerves-xxxx.local` は例です。実際のホスト名に置き換えてください。IEx の `hostname()` でも確認できます。複数台が同じ `nerves.local` を広告すると接続先が曖昧になるため、OTA 更新にも固有名または IP アドレスを使用してください。
 
 IEx では NervesMOTD と Toolshed に加えて、サンプルの一覧を表示します。タッチ操作だけで試す場合は SSH 接続は不要です。
 
