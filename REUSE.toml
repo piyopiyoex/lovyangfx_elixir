@@ -8,6 +8,7 @@ version = 1
 [[annotations]]
 path = [
   ".formatter.exs",
+  ".tool-versions",
   ".gitignore",
   "mix.lock",
   "config/dev.exs",

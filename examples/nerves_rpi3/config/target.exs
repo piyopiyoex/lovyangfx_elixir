@@ -41,6 +41,19 @@ config :nerves_runtime, startup_guard_enabled: true
 config :vintage_net,
   config: [{"eth0", %{type: VintageNetEthernet, ipv4: %{method: :dhcp}}}]
 
+# 学習・実機デモ用の既定値。信頼できる隔離ネットワークでのみ使用する。
+# 公開鍵を明示した場合はパスワード認証を無効にする。
 if key_file = System.get_env("NERVES_SSH_PUBLIC_KEY") do
-  config :nerves_ssh, authorized_keys: [File.read!(key_file)]
+  config :nerves_ssh,
+    authorized_keys: [File.read!(key_file)],
+    user_passwords: [],
+    daemon_option_overrides: [auth_methods: ~c"publickey"]
+else
+  config :nerves_ssh,
+    authorized_keys: [],
+    user_passwords: [],
+    daemon_option_overrides: [
+      pwdfun: {SampleApp.SSHAuth, :check_password, 4},
+      auth_method_kb_interactive_data: {SampleApp.SSHAuth, :show_prompt, 3}
+    ]
 end
