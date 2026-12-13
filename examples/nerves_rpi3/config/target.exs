@@ -41,6 +41,9 @@ config :nerves_runtime, startup_guard_enabled: true
 config :vintage_net,
   config: [{"eth0", %{type: VintageNetEthernet, ipv4: %{method: :dhcp}}}]
 
+# 単一機器では nerves.local、複数機器ではデバイス固有のホスト名を使用する。
+config :mdns_lite, hosts: [:hostname, "nerves"]
+
 # 学習・実機デモ用の既定値。信頼できる隔離ネットワークでのみ使用する。
 # 公開鍵を明示した場合はパスワード認証を無効にする。
 if key_file = System.get_env("NERVES_SSH_PUBLIC_KEY") do
