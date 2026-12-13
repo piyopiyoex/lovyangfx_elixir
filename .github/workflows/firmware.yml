@@ -1,0 +1,77 @@
+# SPDX-FileCopyrightText: 2026 piyopiyo.ex contributors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+name: Firmware build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/firmware.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  firmware:
+    name: Quickstart firmware (${{ matrix.target }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: rpi3
+            machine: ARM
+          - target: rpi4
+            machine: AArch64
+    env:
+      TARGET: ${{ matrix.target }}
+      ELF_MACHINE: ${{ matrix.machine }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Erlang/OTP and Elixir
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
+        with:
+          otp-version: "29"
+          elixir-version: "1.20"
+
+      - name: Set up just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: "1.59.0"
+
+      - name: Install Nerves prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential automake autoconf git squashfs-tools pkg-config curl libmnl-dev libnl-genl-3-dev libssl-dev libncurses-dev help2man libconfuse-dev libarchive-dev file unzip libgnutls28-dev libcrypt-dev xz-utils
+          curl --fail --location --retry 3 https://github.com/fwup-home/fwup/releases/download/v1.17.2/fwup_1.17.2_amd64.deb -o "$RUNNER_TEMP/fwup.deb"
+          echo "0147956c47fe45fb7e1ac181e3dc7e798bdc01c9c36bc438458bb4768d90fd04  $RUNNER_TEMP/fwup.deb" | sha256sum --check
+          sudo apt-get install -y "$RUNNER_TEMP/fwup.deb"
+          fwup --version
+
+      - name: Install Nerves bootstrap
+        run: mix archive.install hex nerves_bootstrap 1.15.0 --force
+
+      - name: Build Quickstart using published Nerves artifacts
+        run: just firmware "$TARGET"
+
+      - name: Verify packaged NIF architecture
+        shell: bash
+        run: |
+          firmware="examples/nerves_rpi3/_build/${TARGET}_dev/nerves/images/sample_app.fw"
+          test -s "$firmware"
+          unzip -p "$firmware" data/rootfs.img > "$RUNNER_TEMP/rootfs.img"
+          unsquashfs -cat "$RUNNER_TEMP/rootfs.img" 'srv/erlang/lib/lovyangfx_elixir-*/priv/lovyangfx_nif.so' > "$RUNNER_TEMP/lovyangfx_nif.so"
+          test -s "$RUNNER_TEMP/lovyangfx_nif.so"
+          LC_ALL=C readelf -h "$RUNNER_TEMP/lovyangfx_nif.so" | tee "$RUNNER_TEMP/nif-header.txt"
+          grep -E "Machine:[[:space:]]+${ELF_MACHINE}$" "$RUNNER_TEMP/nif-header.txt"

@@ -20,8 +20,8 @@ Raspberry Pi 3 の framebuffer から取得した実機画面（800 × 480）。
 
 | 対象 | 確認状況 |
 | --- | --- |
-| Raspberry Pi 3 / ARMv7、800 × 480、32-bit framebuffer | 更新前の system で描画・タッチを確認済み。v2.1.0-dsi-media.0 で firmware 構築・OTA 書き込みを確認済み。起動・描画・タッチは確認予定 |
-| Raspberry Pi 4 | 更新前の target 設定と依存関係の取得を確認済み。更新後の依存取得・firmware 構築・実機動作は未検証 |
+| Raspberry Pi 3 / ARMv7、800 × 480、32-bit framebuffer | 更新前の system で描画・タッチを確認済み。v2.1.0-dsi-media.0 で firmware 構築・OTA・起動・描画 API の smoke test を確認済み。更新後の画面目視・タッチは未確認 |
+| Raspberry Pi 4 / AArch64 | v2.1.0-dsi-media.0 で firmware 構築と NIF の同梱を確認済み。実機動作は未検証 |
 | Linux ホスト | NullBackend による Quickstart テスト。物理画面への描画は行わない |
 | 任意の `rpi_7inch` profile | 生成用の設定・テストあり。実機の boot・OTA は未検証 |
 
@@ -48,13 +48,13 @@ flowchart TD
 
 ## 準備
 
-- Raspberry Pi 3（実機検証済み）、または Raspberry Pi 4（設定追加・実機未検証）、800 × 480 の DSI ディスプレイ、電源、予備の microSD カード。
+- Raspberry Pi 3（実機検証済み）、または Raspberry Pi 4（firmware 構築済み・実機未検証）、800 × 480 の DSI ディスプレイ、電源、予備の microSD カード。
 - Ethernet 接続と SSH クライアント（または利用可能なシリアルコンソール）。
-- [Nerves 開発環境](https://hexdocs.pm/nerves/getting-started.html)、Erlang/OTP 29 に対応する Elixir、`fwup`、Git、カスタムシステムのビルドに必要なツール。
+- [Nerves 開発環境](https://hexdocs.pm/nerves/getting-started.html)、Erlang/OTP 29 に対応する Elixir、`fwup`、Git、NIF の構築に必要な開発ツール。
 
 この例では [nerves_system_rpi3_dsi_media](https://github.com/piyopiyoex/nerves_system_rpi3_dsi_media/tree/1aa1fdfe4aecd3070cc25d14b3ab5ea3fb8cbd48) と [nerves_system_rpi4_dsi_media](https://github.com/piyopiyoex/nerves_system_rpi4_dsi_media/tree/034e5dd20c027cc1861f400023432b3ebbbb7b9e) の `v2.1.0-dsi-media.0` に対応するコミットを固定して使用します。Nerves 1.15.2、toolchain 15.3.0 とその他の依存関係は `mix.lock` で固定しています。
 
-ビルド済み system artifact は GitHub Releases から取得できます（公開前は自動取得できません）。取得できない場合は Buildroot でシステムを構築するため、時間とディスク容量が必要です。公開前の検証では、対象 commit の検証済み portable archive を展開し、`NERVES_SYSTEM` にそのディレクトリを指定できます。更新後の確認状況は冒頭の表を参照してください。
+ビルド済み system artifact は GitHub Releases から自動取得します。両 target とも空の cache からの取得と firmware 構築を確認済みです（[検証記録 #25](https://github.com/piyopiyoex/lovyangfx_elixir/pull/25)）。通常は Buildroot の構築や `NERVES_SYSTEM` の指定は不要です。取得できない場合は release、固定 commit、ネットワーク、空き容量を確認してください。system 自体のソース構築は別途行います。CI の実行方法は [ファームウェアの CI 構築](../../docs/firmware-ci.md) を参照してください。
 
 以下のコマンドは、すべて **`examples/nerves_rpi3/`** で実行します。ルートで実行するライブラリの `mix test` とは別の Mix プロジェクトです。Pi 4 では各コマンドの `MIX_TARGET=rpi3` を `MIX_TARGET=rpi4` に置き換えてください。
 
