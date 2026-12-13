@@ -20,8 +20,8 @@ Raspberry Pi 3 の framebuffer から取得した実機画面（800 × 480）。
 
 | 対象 | 確認状況 |
 | --- | --- |
-| Raspberry Pi 3 / ARMv7、800 × 480、32-bit framebuffer | システム標準の boot 設定で firmware 構築、OTA、描画、タッチ操作を確認済み |
-| Raspberry Pi 4 | target 設定と依存関係の取得を確認済み。firmware 構築・実機動作は未検証 |
+| Raspberry Pi 3 / ARMv7、800 × 480、32-bit framebuffer | 更新前の system で firmware 構築、OTA、描画、タッチ操作を確認済み。v2.1.0-dsi-media.0 は検証予定 |
+| Raspberry Pi 4 | 更新前の target 設定と依存関係の取得を確認済み。更新後の依存取得・firmware 構築・実機動作は未検証 |
 | Linux ホスト | NullBackend による Quickstart テスト。物理画面への描画は行わない |
 | 任意の `rpi_7inch` profile | 生成用の設定・テストあり。実機の boot・OTA は未検証 |
 
@@ -52,9 +52,9 @@ flowchart TD
 - Ethernet 接続と SSH クライアント（または利用可能なシリアルコンソール）。
 - [Nerves 開発環境](https://hexdocs.pm/nerves/getting-started.html)、Erlang/OTP 29 に対応する Elixir、`fwup`、Git、カスタムシステムのビルドに必要なツール。
 
-この例では [nerves_system_rpi3_dsi_media](https://github.com/piyopiyoex/nerves_system_rpi3_dsi_media) のコミット `37b59492bf6b531288265883e27b6877e222f22d` を使用します。Nerves 1.15.2 と依存関係は `mix.lock` で固定しています。このカスタムシステムにはビルド済み artifact の配布先がないため、初回は Buildroot でシステムを構築します。時間とディスク容量が必要です。
+この例では [nerves_system_rpi3_dsi_media](https://github.com/piyopiyoex/nerves_system_rpi3_dsi_media/tree/1aa1fdfe4aecd3070cc25d14b3ab5ea3fb8cbd48) と [nerves_system_rpi4_dsi_media](https://github.com/piyopiyoex/nerves_system_rpi4_dsi_media/tree/034e5dd20c027cc1861f400023432b3ebbbb7b9e) の `v2.1.0-dsi-media.0` に対応するコミットを固定して使用します。Nerves 1.15.2、toolchain 15.3.0 とその他の依存関係は `mix.lock` で固定しています。
 
-Pi 4 は旧 `hello_nerves_lovyangfx_7inch` の lockfile にある [nerves_system_rpi4_dsi_media](https://github.com/piyopiyoex/nerves_system_rpi4_dsi_media/tree/d84a00d6e074e954a6dcb2c07202d4aa4ecf7aa5) の同じコミットを固定して使用します。Pi 4 の依存取得は確認済みですが、firmware の構築・実機動作は未検証です。
+ビルド済み system artifact は GitHub Releases から取得できます（公開前は自動取得できません）。取得できない場合は Buildroot でシステムを構築するため、時間とディスク容量が必要です。公開前の検証では、対象 commit の検証済み portable archive を展開し、`NERVES_SYSTEM` にそのディレクトリを指定できます。更新後の firmware 構築と実機検証は未完了です。
 
 以下のコマンドは、すべて **`examples/nerves_rpi3/`** で実行します。ルートで実行するライブラリの `mix test` とは別の Mix プロジェクトです。Pi 4 では各コマンドの `MIX_TARGET=rpi3` を `MIX_TARGET=rpi4` に置き換えてください。
 
@@ -89,7 +89,7 @@ SSH は既定でパスワード `nerves` を使用します。ユーザー名は
 MIX_TARGET=rpi3 mix firmware
 ```
 
-必要に応じて書き込み後の SD カードの起動対象 boot slot（初回は通常 `BOOT-A`）の `config.txt` で、使用するパネルに対応した overlay を有効にします。`AUTOBOOT` の空の `config.txt` と混同しないでください。カスタムシステムの [DSI 設定の説明](https://github.com/piyopiyoex/nerves_system_rpi3_dsi_media/blob/37b59492bf6b531288265883e27b6877e222f22d/docs/nerves-system-customization-details.md) を参照してください。手動変更は OTA で引き継がれるとは限りません。
+必要に応じて書き込み後の SD カードの起動対象 boot slot（初回は通常 `BOOT-A`）の `config.txt` で、使用するパネルに対応した overlay を有効にします。`AUTOBOOT` の空の `config.txt` と混同しないでください。カスタムシステムの [DSI 設定の説明](https://github.com/piyopiyoex/nerves_system_rpi3_dsi_media/blob/1aa1fdfe4aecd3070cc25d14b3ab5ea3fb8cbd48/docs/nerves-system-customization-details.md) を参照してください。手動変更は OTA で引き継がれるとは限りません。
 
 ### オプション: 初代 Raspberry Pi 7 インチ Touch Display の KMS profile
 
