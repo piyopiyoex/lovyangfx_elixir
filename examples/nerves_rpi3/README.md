@@ -20,7 +20,7 @@ Raspberry Pi 3 の framebuffer から取得した実機画面（800 × 480）。
 
 | 対象 | 確認状況 |
 | --- | --- |
-| Raspberry Pi 3 / ARMv7、800 × 480、32-bit framebuffer | 更新前の system で firmware 構築、OTA、描画、タッチ操作を確認済み。v2.1.0-dsi-media.0 は検証予定 |
+| Raspberry Pi 3 / ARMv7、800 × 480、32-bit framebuffer | 更新前の system で描画・タッチを確認済み。v2.1.0-dsi-media.0 で firmware 構築・OTA 書き込みを確認済み。起動・描画・タッチは確認予定 |
 | Raspberry Pi 4 | 更新前の target 設定と依存関係の取得を確認済み。更新後の依存取得・firmware 構築・実機動作は未検証 |
 | Linux ホスト | NullBackend による Quickstart テスト。物理画面への描画は行わない |
 | 任意の `rpi_7inch` profile | 生成用の設定・テストあり。実機の boot・OTA は未検証 |
@@ -54,7 +54,7 @@ flowchart TD
 
 この例では [nerves_system_rpi3_dsi_media](https://github.com/piyopiyoex/nerves_system_rpi3_dsi_media/tree/1aa1fdfe4aecd3070cc25d14b3ab5ea3fb8cbd48) と [nerves_system_rpi4_dsi_media](https://github.com/piyopiyoex/nerves_system_rpi4_dsi_media/tree/034e5dd20c027cc1861f400023432b3ebbbb7b9e) の `v2.1.0-dsi-media.0` に対応するコミットを固定して使用します。Nerves 1.15.2、toolchain 15.3.0 とその他の依存関係は `mix.lock` で固定しています。
 
-ビルド済み system artifact は GitHub Releases から取得できます（公開前は自動取得できません）。取得できない場合は Buildroot でシステムを構築するため、時間とディスク容量が必要です。公開前の検証では、対象 commit の検証済み portable archive を展開し、`NERVES_SYSTEM` にそのディレクトリを指定できます。更新後の firmware 構築と実機検証は未完了です。
+ビルド済み system artifact は GitHub Releases から取得できます（公開前は自動取得できません）。取得できない場合は Buildroot でシステムを構築するため、時間とディスク容量が必要です。公開前の検証では、対象 commit の検証済み portable archive を展開し、`NERVES_SYSTEM` にそのディレクトリを指定できます。更新後の確認状況は冒頭の表を参照してください。
 
 以下のコマンドは、すべて **`examples/nerves_rpi3/`** で実行します。ルートで実行するライブラリの `mix test` とは別の Mix プロジェクトです。Pi 4 では各コマンドの `MIX_TARGET=rpi3` を `MIX_TARGET=rpi4` に置き換えてください。
 
@@ -119,7 +119,13 @@ Raspberry Pi に microSD とディスプレイ、Ethernet を接続して起動�
 
 ## 4. タッチ操作または IEx で描画を試す
 
-DHCP で割り当てられた IP アドレス、またはデバイス固有の mDNS ホスト名を確認して SSH 接続します。
+同じ LAN 上で `nerves.local` とデバイス固有の mDNS ホスト名（例: `nerves-xxxx.local`）の両方を使用できます。Nerves デバイスが 1 台の場合は `nerves.local` が便利です。
+
+```sh
+ssh nerves.local
+```
+
+複数の Nerves デバイスがある場合は、対象機器の固有名または DHCP で割り当てられた IP アドレスを使用します。
 
 ```sh
 ssh nerves-xxxx.local
@@ -135,7 +141,7 @@ Password:
 
 SSH クライアントによっては PC のユーザー名が表示されることもありますが、デモのパスワードは同じです。公開鍵認証を選択した場合は対応する秘密鍵を使用します。
 
-`nerves-xxxx.local` は例です。複数の Nerves デバイスがある場合は必ず対象を特定します。
+`nerves-xxxx.local` は例です。実際のホスト名に置き換えてください。IEx の `hostname()` でも確認できます。複数台が同じ `nerves.local` を広告すると接続先が曖昧になるため、OTA 更新にも固有名または IP アドレスを使用してください。
 
 IEx では NervesMOTD と Toolshed に加えて、サンプルの一覧を表示します。タッチ操作だけで試す場合は SSH 接続は不要です。
 
