@@ -1,15 +1,25 @@
 # 変更履歴
 
-## 未リリース
+## v0.2.0 - 2026-12-15
+
+LovyanGFX Elixir の最初の Apache-2.0 ライセンス版です。
 
 ### 破壊的変更
 
 - 非推奨の `LovyanGFX.start()` / `LovyanGFX.start(opts)` と `LovyanGFX.Color.rgb565(r, g, b)` を削除。代わりに `LovyanGFX.init/0,1` と `LovyanGFX.Color.color565/3` を使用する。
 
+### 修正
+
+- 16-bit direct framebuffer で RGB565 の画素バイト順を保ち、MovingIcons のアイコン色が白っぽくなる問題を修正。
+
 ### ライセンス管理
 
-- REUSE によるファイル単位のライセンス・著作権情報を整備。今後の初回 Apache ライセンス版では first-party source code を Apache-2.0、文書を CC-BY-4.0、単純な設定を CC0-1.0 とし、第三者素材は元のライセンスを維持する。
+- REUSE によるファイル単位のライセンス・著作権情報を整備。first-party source code は Apache-2.0、文書は CC-BY-4.0、単純な設定は CC0-1.0 とし、第三者素材は元のライセンスを維持する。
 - 公開済みの v0.1.0 は MIT ライセンスのまま変更しない。
+
+### 実機検証
+
+- Raspberry Pi 3 と公式 7 インチ DSI ディスプレイ（800 × 480）で Quickstart を起動し、MovingIcons の黒背景と青・黄・赤のアイコン、タッチ操作、アニメーションを確認。
 
 ## v0.1.0 - 2026-12-11
 
