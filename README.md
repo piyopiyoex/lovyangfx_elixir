@@ -15,7 +15,7 @@ Raspberry Pi 3 と公式 7 インチ DSI ディスプレイで動作を確認し
 ```elixir
 defp deps do
   [
-    {:lovyangfx_elixir, "~> 0.1.0"}
+    {:lovyangfx_elixir, "~> 0.2.0"}
   ]
 end
 ```
@@ -67,7 +67,7 @@ alias LovyanGFX, as: LGFX
 - [API リファレンス](docs/reference.md) — 関数、描画命令、色、フォント、エラー。
 - [表示確認デモ](docs/visual-extended.md) — 回転、色深度、スプライト変形の確認方法。
 - [日本語フォント](docs/font-coverage.md) — 収録文字と保証範囲。
-- [Nerves Quickstart](https://github.com/piyopiyoex/lovyangfx_elixir/tree/v0.1.0/examples/nerves_rpi3) — Raspberry Pi 3 での構築、起動、タッチ操作、OTA 更新。
+- [Nerves Quickstart](https://github.com/piyopiyoex/lovyangfx_elixir/tree/v0.2.0/examples/nerves_rpi3) — Raspberry Pi 3 での構築、起動、タッチ操作、OTA 更新。
 - [変更履歴](CHANGELOG.md)
 
 ## 表示デバイスの準備
@@ -91,7 +91,7 @@ mix test
 mix test --include native
 ```
 
-`--include native` は Linux ホスト上で NIF をビルドし、framebuffer を一時ファイルに置き換えたネイティブ描画テストも実行します。実機の画面表示を確認する場合は [Nerves Quickstart](https://github.com/piyopiyoex/lovyangfx_elixir/tree/v0.1.0/examples/nerves_rpi3) を参照してください。
+`--include native` は Linux ホスト上で NIF をビルドし、framebuffer を一時ファイルに置き換えたネイティブ描画テストも実行します。実機の画面表示を確認する場合は [Nerves Quickstart](https://github.com/piyopiyoex/lovyangfx_elixir/tree/v0.2.0/examples/nerves_rpi3) を参照してください。
 
 ## ライセンス
 
