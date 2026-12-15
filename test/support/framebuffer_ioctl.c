@@ -5,6 +5,7 @@
 #include <linux/fb.h>
 #include <stdarg.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 
@@ -20,6 +21,11 @@ static int is_rgb32(void) {
   return layout && layout[0] == '3' && layout[1] == '2' && layout[2] == '\0';
 }
 
+static int is_rgb565(void) {
+  const char *layout = getenv("LOVYANGFX_TEST_FRAMEBUFFER_LAYOUT");
+  return layout && strcmp(layout, "16rgb565") == 0;
+}
+
 int ioctl(int fd, unsigned long request, ...) {
   va_list args;
   va_start(args, request);
@@ -32,6 +38,10 @@ int ioctl(int fd, unsigned long request, ...) {
       *(struct fb_fix_screeninfo *)arg = (struct fb_fix_screeninfo){
           .type = FB_TYPE_PACKED_PIXELS, .visual = FB_VISUAL_TRUECOLOR,
           .line_length = 1304, .smem_len = 1304 * 244};
+    } else if (is_rgb565()) {
+      *(struct fb_fix_screeninfo *)arg = (struct fb_fix_screeninfo){
+          .type = FB_TYPE_PACKED_PIXELS, .visual = FB_VISUAL_TRUECOLOR,
+          .line_length = 648, .smem_len = 648 * 244};
     } else {
       *(struct fb_fix_screeninfo *)arg = (struct fb_fix_screeninfo){
           .line_length = 11, .smem_len = 44};
@@ -47,6 +57,13 @@ int ioctl(int fd, unsigned long request, ...) {
           .green = {.offset = 8, .length = 8},
           .blue = {.offset = 0, .length = 8},
           .transp = {.offset = 24, .length = 8}};
+    } else if (is_rgb565()) {
+      *(struct fb_var_screeninfo *)arg = (struct fb_var_screeninfo){
+          .xres = 320, .yres = 241, .xres_virtual = 324, .yres_virtual = 244,
+          .xoffset = 0, .yoffset = 0, .bits_per_pixel = 16,
+          .red = {.offset = 11, .length = 5},
+          .green = {.offset = 5, .length = 6},
+          .blue = {.offset = 0, .length = 5}};
     } else {
       *(struct fb_var_screeninfo *)arg = (struct fb_var_screeninfo){
           .xres = 4, .yres = 3, .xres_virtual = 5, .yres_virtual = 4,

@@ -37,7 +37,8 @@
 class SpriteFramebufferPanel : public lgfx::Panel_fb {
  public:
   bool can_blit_rgb565() const {
-    return _internal_rotation == 0 && can_blit_rgb565_image();
+    return _internal_rotation == 0 &&
+           (can_blit_rgb565_image() || can_blit_rgb565_framebuffer());
   }
 
  private:
@@ -63,6 +64,28 @@ class SpriteFramebufferPanel : public lgfx::Panel_fb {
            physical_width <= _var_info.xres && physical_height <= _var_info.yres &&
            end_x <= _var_info.xres_virtual && end_y <= _var_info.yres_virtual &&
            _fix_info.line_length > 0 && end_x * 4 <= _fix_info.line_length &&
+           end_y <= static_cast<size_t>(_screensize) / _fix_info.line_length;
+  }
+
+  bool can_blit_rgb565_framebuffer() const {
+    const bool transposed = (_internal_rotation & 1) != 0;
+    const size_t physical_width = transposed ? _height : _width;
+    const size_t physical_height = transposed ? _width : _height;
+    const size_t end_x = static_cast<size_t>(_var_info.xoffset) + physical_width;
+    const size_t end_y = static_cast<size_t>(_var_info.yoffset) + physical_height;
+    return _fbp && _fbp != MAP_FAILED &&
+           _var_info.bits_per_pixel == 16 &&
+           _fix_info.type == FB_TYPE_PACKED_PIXELS &&
+           _fix_info.visual == FB_VISUAL_TRUECOLOR &&
+           !_var_info.nonstd && !_var_info.grayscale &&
+           _var_info.red.offset == 11 && _var_info.red.length == 5 &&
+           _var_info.green.offset == 5 && _var_info.green.length == 6 &&
+           _var_info.blue.offset == 0 && _var_info.blue.length == 5 &&
+           !_var_info.red.msb_right && !_var_info.green.msb_right &&
+           !_var_info.blue.msb_right && _var_info.transp.length == 0 &&
+           physical_width <= _var_info.xres && physical_height <= _var_info.yres &&
+           end_x <= _var_info.xres_virtual && end_y <= _var_info.yres_virtual &&
+           _fix_info.line_length > 0 && end_x * 2 <= _fix_info.line_length &&
            end_y <= static_cast<size_t>(_screensize) / _fix_info.line_length;
   }
 
@@ -182,11 +205,17 @@ class SpriteFramebufferPanel : public lgfx::Panel_fb {
            (static_cast<size_t>(_var_info.xoffset) + x) * 4;
   }
 
-  // Share clipping and BGRA conversion between opaque sprite and image input.
+  uint8_t* logical_rgb565_pixel(int64_t x, int64_t y) const {
+    return reinterpret_cast<uint8_t*>(_fbp) +
+           (static_cast<size_t>(_var_info.yoffset) + y) * _fix_info.line_length +
+           (static_cast<size_t>(_var_info.xoffset) + x) * 2;
+  }
+
+  // Share clipping and framebuffer conversion between opaque sprite and image input.
   template <typename ReadPixel>
   bool blit_rgb565_pixels(int32_t w, int32_t h, int32_t x, int32_t y,
                           ReadPixel read_pixel) {
-    if (!can_blit_rgb565_image() || w <= 0 || h <= 0) return false;
+    if (!can_blit_rgb565() || w <= 0 || h <= 0) return false;
 
     const int64_t sw = w, sh = h;
     const int64_t left = std::max<int64_t>(0, x);
@@ -200,12 +229,22 @@ class SpriteFramebufferPanel : public lgfx::Panel_fb {
     for (int64_t row = top; row < bottom; ++row) {
       size_t source = static_cast<size_t>((row - y) * sw + (left - x));
       for (int64_t col = left; col < right; ++col, ++source) {
-        auto* dest = logical_bgra_pixel(col, row);
         const auto pixel = read_pixel(source);
-        dest[0] = pixel.B8();
-        dest[1] = pixel.G8();
-        dest[2] = pixel.R8();
-        dest[3] = 255;
+        if (_var_info.bits_per_pixel == 16) {
+          auto* dest = logical_rgb565_pixel(col, row);
+          const uint16_t rgb565 =
+              (uint16_t(pixel.R8() >> 3) << 11) |
+              (uint16_t(pixel.G8() >> 2) << 5) |
+              uint16_t(pixel.B8() >> 3);
+          dest[0] = static_cast<uint8_t>(rgb565);
+          dest[1] = static_cast<uint8_t>(rgb565 >> 8);
+        } else {
+          auto* dest = logical_bgra_pixel(col, row);
+          dest[0] = pixel.B8();
+          dest[1] = pixel.G8();
+          dest[2] = pixel.R8();
+          dest[3] = 255;
+        }
       }
     }
     return true;

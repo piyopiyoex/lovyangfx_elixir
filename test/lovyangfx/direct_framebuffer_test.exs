@@ -12,6 +12,8 @@ defmodule LovyanGFX.DirectFramebufferTest do
   @stride 1304
   @size @stride * 244
   @offset @stride + 8
+  @rgb565_stride 648
+  @rgb565_offset 0
   @sentinel <<0xA5, 0xA5, 0xA5, 0xA5>>
 
   # Initialization can draw black pixels through Panel_fb's own drawing path.
@@ -130,6 +132,37 @@ defmodule LovyanGFX.DirectFramebufferTest do
     offset = 241 * 1304 + (2 + 319) * 4 + 3
     cond do
       :binary.at(frame, offset) == 255 -> frame
+      System.monotonic_time(:millisecond) >= deadline -> raise "animation did not render"
+      true ->
+        Process.sleep(25)
+        wait.(wait)
+    end
+  end
+  File.write!(first, wait.(wait))
+  Process.sleep(150)
+  :ok = MovingIcons.stop()
+  File.write!(second, File.read!(path))
+  """
+
+  @render_moving_icons_rgb565 """
+  [path, first, second] = System.argv()
+  alias LovyanGFX.Examples.MovingIcons
+  :ok = LovyanGFX.init(width: 320, height: 241, framebuffer: path)
+  {:ok, fd} = :file.open(path, [:read, :write, :raw, :binary])
+  :ok = :file.pwrite(fd, 0, :binary.copy(<<0xA5>>, #{@rgb565_stride} * 244))
+  :ok = :file.close(fd)
+  :ok = MovingIcons.start(width: 320, height: 241, framebuffer: path)
+  visible = fn frame ->
+    for y <- 0..240, into: <<>> do
+      binary_part(frame, #{@rgb565_offset} + y * #{@rgb565_stride}, 320 * 2)
+    end
+  end
+  seed = :binary.copy(<<0xA5>>, 320 * 241 * 2)
+  deadline = System.monotonic_time(:millisecond) + 10_000
+  wait = fn wait ->
+    frame = File.read!(path)
+    cond do
+      visible.(frame) != seed -> frame
       System.monotonic_time(:millisecond) >= deadline -> raise "animation did not render"
       true ->
         Process.sleep(25)
@@ -279,9 +312,52 @@ defmodule LovyanGFX.DirectFramebufferTest do
     end
   end
 
+  test "MovingIcons writes RGB565 colors directly to a 16-bit framebuffer", ctx do
+    first = Path.join(ctx.tmp_dir, "rgb565-first")
+    second = Path.join(ctx.tmp_dir, "rgb565-second")
+    run_native(ctx, @render_moving_icons_rgb565, [ctx.path, first, second], "16rgb565")
+    frame = File.read!(second)
+    assert frame != File.read!(first)
+
+    pixels =
+      for <<pixel::little-unsigned-integer-size(16) <- visible_rgb565_pixels(frame)>> do
+        {div(pixel, 2048), rem(div(pixel, 32), 64), rem(pixel, 32)}
+      end
+
+    assert Enum.count(pixels, &(&1 == {0, 0, 0})) > 100
+    red = Enum.count(pixels, fn {r, g, b} -> r >= 24 and g <= 12 and b <= 6 end)
+    yellow = Enum.count(pixels, fn {r, g, b} -> r >= 24 and g >= 40 and b <= 6 end)
+    blue = Enum.count(pixels, fn {r, g, b} -> b >= 22 and r < 16 and g < 44 end)
+    total = length(pixels)
+
+    assert red * 100 > total * 2.5
+    assert yellow * 100 > total * 3.2
+    assert blue * 100 > total * 8
+    assert_rgb565_padding_untouched(frame)
+  end
+
   defp visible_pixels(frame) do
     for y <- 0..(@height - 1), into: <<>> do
       binary_part(frame, @offset + y * @stride, @width * 4)
+    end
+  end
+
+  defp visible_rgb565_pixels(frame) do
+    for y <- 0..(@height - 1), into: <<>> do
+      binary_part(frame, @rgb565_offset + y * @rgb565_stride, @width * 2)
+    end
+  end
+
+  defp assert_rgb565_padding_untouched(frame) do
+    for y <- 0..243 do
+      row = binary_part(frame, y * @rgb565_stride, @rgb565_stride)
+
+      if y in 0..(@height - 1) do
+        assert binary_part(row, @width * 2, @rgb565_stride - @width * 2) ==
+                 :binary.copy(<<0xA5>>, @rgb565_stride - @width * 2)
+      else
+        assert row == :binary.copy(<<0xA5>>, @rgb565_stride)
+      end
     end
   end
 
@@ -298,7 +374,7 @@ defmodule LovyanGFX.DirectFramebufferTest do
     end
   end
 
-  defp run_native(ctx, code, args) do
+  defp run_native(ctx, code, args, framebuffer_layout \\ "32") do
     ebin = LovyanGFX |> :code.which() |> List.to_string() |> Path.dirname()
 
     {output, status} =
@@ -306,7 +382,7 @@ defmodule LovyanGFX.DirectFramebufferTest do
         env: [
           {"LD_PRELOAD", ctx.shim},
           {"LOVYANGFX_TEST_FRAMEBUFFER", ctx.path},
-          {"LOVYANGFX_TEST_FRAMEBUFFER_LAYOUT", "32"}
+          {"LOVYANGFX_TEST_FRAMEBUFFER_LAYOUT", framebuffer_layout}
         ],
         stderr_to_stdout: true
       )
