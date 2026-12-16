@@ -115,7 +115,28 @@ MIX_TARGET=rpi3 mix burn
 
 **書き込み先の microSD カードの内容は消去されます。** 予備のカードを選び、普段使っているカードは保管してください。
 
-Raspberry Pi に microSD とディスプレイ、Ethernet を接続して起動します。起動時の描画処理は framebuffer の出現を最大 5 秒間待ちます。描画に失敗してもエラーをログに記録し、IEx から再試行できます（ネイティブコード自体のクラッシュやハングを回復する仕組みではありません）。
+### Firmware provisioning options
+
+初回の microSD 書き込み時に、任意で Wi-Fi とデバイス名を設定できます。これらの値は firmware を作るときではなく、`mix burn` が `fwup` でカードを初期化するときに渡します。Wi-Fi の値は `.fw` ファイルには保存されません。
+
+```sh
+MIX_TARGET=rpi3 \
+NERVES_WIFI_SSID='access_point' \
+NERVES_WIFI_PASSPHRASE='passphrase' \
+NERVES_SERIAL_NUMBER='display-demo-01' \
+mix burn
+```
+
+| 環境変数 | 用途 |
+| --- | --- |
+| `NERVES_WIFI_SSID` | 初回接続に使う Wi-Fi SSID |
+| `NERVES_WIFI_PASSPHRASE` | Wi-Fi パスフレーズ |
+| `NERVES_WIFI_FORCE` | `true` など空でない値を指定すると、起動時に保存済み Wi-Fi 設定を上書き |
+| `NERVES_SERIAL_NUMBER` | デバイス固有 hostname の代わりに使う任意の serial number |
+
+起動時に `wlan0` が未設定なら、保存済みの Wi-Fi 情報を使って接続します。`NERVES_WIFI_FORCE` は既存の Wi-Fi 設定を置き換えたい場合だけ指定してください。Wi-Fi 情報は初回書き込み時に U-Boot environment に保存されます。値をリポジトリへ commit しないでください。稼働中に設定する場合は IEx から `VintageNetWiFi.quick_configure/2` を使います。OTA 更新は初回 provisioning を再実行せず、既存のネットワーク設定を保持します。
+
+Raspberry Pi に microSD とディスプレイを接続し、Ethernet または上記の provisioning 済み Wi-Fi で起動します。起動時の描画処理は framebuffer の出現を最大 5 秒間待ちます。描画に失敗してもエラーをログに記録し、IEx から再試行できます（ネイティブコード自体のクラッシュやハングを回復する仕組みではありません）。
 
 ## 4. タッチ操作または IEx で描画を試す
 

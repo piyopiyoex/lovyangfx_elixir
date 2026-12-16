@@ -4,7 +4,9 @@
 
 import Config
 
-config :nerves, :firmware, rootfs_overlay: "rootfs_overlay"
+config :nerves, :firmware,
+  rootfs_overlay: "rootfs_overlay",
+  provisioning: "config/provisioning.conf"
 
 case System.get_env("NERVES_DISPLAY_PROFILE") do
   nil ->
@@ -39,7 +41,10 @@ config :shoehorn, init: [:nerves_runtime, :nerves_pack]
 config :nerves_runtime, startup_guard_enabled: true
 
 config :vintage_net,
-  config: [{"eth0", %{type: VintageNetEthernet, ipv4: %{method: :dhcp}}}]
+  config: [
+    {"eth0", %{type: VintageNetEthernet, ipv4: %{method: :dhcp}}},
+    {"wlan0", %{type: VintageNetWiFi}}
+  ]
 
 # 単一機器では nerves.local、複数機器ではデバイス固有のホスト名を使用する。
 config :mdns_lite, hosts: [:hostname, "nerves"]
