@@ -44,12 +44,12 @@ defmodule SampleApp.MixProject do
       {:toolshed, "~> 0.3", targets: [:rpi3, :rpi4]},
       {:nerves_system_rpi3,
        github: "piyopiyoex/nerves_system_rpi3_dsi_media",
-       ref: "1aa1fdfe4aecd3070cc25d14b3ab5ea3fb8cbd48",
+       tag: "v2.2.5-dsi-media.0",
        runtime: false,
        targets: :rpi3},
       {:nerves_system_rpi4,
        github: "piyopiyoex/nerves_system_rpi4_dsi_media",
-       ref: "034e5dd20c027cc1861f400023432b3ebbbb7b9e",
+       tag: "v2.2.5-dsi-media.0",
        runtime: false,
        targets: :rpi4}
     ]
