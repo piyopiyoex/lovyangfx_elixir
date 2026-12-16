@@ -42,6 +42,8 @@ defmodule SampleApp.MixProject do
       {:nerves_motd, "~> 0.1.18", targets: [:rpi3, :rpi4]},
       {:input_event, "~> 1.4", targets: [:rpi3, :rpi4]},
       {:toolshed, "~> 0.3", targets: [:rpi3, :rpi4]},
+      {:vintage_net, "~> 0.13", targets: [:rpi3, :rpi4]},
+      {:vintage_net_wifi, "~> 0.12.5", targets: [:rpi3, :rpi4]},
       {:nerves_system_rpi3,
        github: "piyopiyoex/nerves_system_rpi3_dsi_media",
        tag: "v2.2.5-dsi-media.0",
