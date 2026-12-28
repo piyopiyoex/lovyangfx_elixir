@@ -11,7 +11,7 @@ Nerves system の構築・配布は system 側の責務とする。本リポジ�
 GitHub Actions の Firmware build を手動実行する。workflow 自体を変更する PR でも実行する。通常の PR の必須検査にはせず、NIF・依存関係・system を更新するときなどに必要に応じて実行する。
 
 - runner: Ubuntu 24.04、Elixir 1.20 / OTP 29。
-- Nerves bootstrap 1.15.0、fwup 1.17.2（配布ファイルの SHA-256 を照合）。
+- Nerves bootstrap 1.17.4、fwup 1.17.2（配布ファイルの SHA-256 を照合）。
 - Pi 3 / Pi 4 は別 job として並列実行し、各 job の上限は 30 分とする。
 - `just firmware rpi3` / `just firmware rpi4` を使用する。
 - 生成した firmware は CI 内で検査するだけで、Actions artifact として保存・配布しない。
@@ -25,6 +25,6 @@ just firmware rpi4
 
 ## 検証範囲
 
-[PR #25](https://github.com/piyopiyoex/lovyangfx_elixir/pull/25) で公開済みの両 system artifact を空の cache から自動取得し、firmware 構築に成功した。Pi 3 は OTA・起動・描画 API の smoke test も実施済み。Pi 4 は実機未検証。
+[PR #25](https://github.com/piyopiyoex/lovyangfx_elixir/pull/25) で公開済みの両 system artifact を空の cache から自動取得し、firmware 構築に成功した。2026-12-28 に Nerves 2.0.0-pre.14 / system v2.2.5-dsi-media.0 で Pi 3 firmware を構築し、ARM NIF、OTA 更新、再起動、`:validated` への移行、800 × 480 の LovyanGFX API と `SampleApp.basic_ops()` の成功を実機で確認した。Pi 4 はこの Nerves 2 構成で CI の firmware build を確認する。実機は未検証。
 
-この workflow の成功は firmware の構築・NIF の同梱と architecture の確認を意味する。起動、実機での NIF ロード、画面表示、タッチ、OTA、配布条件の確認は別途行う。
+この workflow の成功は firmware の構築・NIF の同梱と architecture の確認を意味する。起動、実機での NIF ロード、画面表示、タッチ、OTA、配布条件の確認は別途行う。Pi 3 の実機結果は workflow の結果と区別して記録する。

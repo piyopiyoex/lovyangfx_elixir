@@ -60,7 +60,7 @@ jobs:
           fwup --version
 
       - name: Install Nerves bootstrap
-        run: mix archive.install hex nerves_bootstrap 1.15.0 --force
+        run: mix archive.install hex nerves_bootstrap 1.17.4 --force
 
       - name: Build Quickstart using published Nerves artifacts
         run: just firmware "$TARGET"

@@ -4,6 +4,11 @@
 
 import Config
 
+Application.start(:nerves_bootstrap)
+
+# Keep Nerves 2 firmware builds reproducible.
+config :nerves, source_date_epoch: "1603310828"
+
 config :sample_app, display: [width: 800, height: 480, framebuffer: "/dev/fb0"]
 
 case Mix.target() do
@@ -11,7 +16,6 @@ case Mix.target() do
     import_config "host.exs"
 
   target when target in [:rpi3, :rpi4] ->
-    Application.start(:nerves_bootstrap)
     import_config "target.exs"
 
   target ->

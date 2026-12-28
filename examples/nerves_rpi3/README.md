@@ -20,8 +20,8 @@ Raspberry Pi 3 の framebuffer から取得した実機画面（800 × 480）。
 
 | 対象 | 確認状況 |
 | --- | --- |
-| Raspberry Pi 3 / ARMv7、800 × 480、32-bit framebuffer | 更新前の system で描画・タッチを確認済み。v2.1.0-dsi-media.0 で firmware 構築・OTA・起動・描画 API の smoke test を確認済み。更新後の画面目視・タッチは未確認 |
-| Raspberry Pi 4 / AArch64 | v2.1.0-dsi-media.0 で firmware 構築と NIF の同梱を確認済み。実機動作は未検証 |
+| Raspberry Pi 3 / ARMv7、800 × 480、32-bit framebuffer | Nerves 2.0.0-pre.14 / v2.2.5-dsi-media.0 で firmware 構築・NIF・OTA・起動・描画 API を実機確認済み。タッチ操作は旧 firmware で確認 |
+| Raspberry Pi 4 / AArch64 | 旧 lockfile で firmware 構築と NIF の同梱を確認済み。Nerves 2.0.0-pre.14 と v2.2.5-dsi-media.0 は未検証 |
 | Linux ホスト | NullBackend による Quickstart テスト。物理画面への描画は行わない |
 | 任意の `rpi_7inch` profile | 生成用の設定・テストあり。実機の boot・OTA は未検証 |
 
@@ -50,9 +50,9 @@ flowchart TD
 
 - Raspberry Pi 3（実機検証済み）、または Raspberry Pi 4（firmware 構築済み・実機未検証）、800 × 480 の DSI ディスプレイ、電源、予備の microSD カード。
 - Ethernet 接続と SSH クライアント（または利用可能なシリアルコンソール）。
-- [Nerves 開発環境](https://hexdocs.pm/nerves/getting-started.html)、Erlang/OTP 29 に対応する Elixir、`fwup`、Git、NIF の構築に必要な開発ツール。
+- [Nerves 開発環境](https://hexdocs.pm/nerves/getting-started.html)、Erlang/OTP 29 に対応する Elixir、`fwup` 1.12 以降、Git、NIF の構築に必要な開発ツール。
 
-この例では [nerves_system_rpi3_dsi_media](https://github.com/piyopiyoex/nerves_system_rpi3_dsi_media/releases/tag/v2.2.5-dsi-media.0) と [nerves_system_rpi4_dsi_media](https://github.com/piyopiyoex/nerves_system_rpi4_dsi_media/releases/tag/v2.2.5-dsi-media.0) の `v2.2.5-dsi-media.0` を Mix の Git dependency として使用します。Nerves framework 1.15.2、toolchain 15.3.0 とその他の依存関係は `mix.lock` で固定しています。
+この例は Nerves framework `2.0.0-pre.14` を使います。[nerves_system_rpi3_dsi_media](https://github.com/piyopiyoex/nerves_system_rpi3_dsi_media/releases/tag/v2.2.5-dsi-media.0) と [nerves_system_rpi4_dsi_media](https://github.com/piyopiyoex/nerves_system_rpi4_dsi_media/releases/tag/v2.2.5-dsi-media.0) の `v2.2.5-dsi-media.0` を Mix の Git dependency として使用し、toolchain とその他の依存関係は `mix.lock` で固定します。
 
 ビルド済み system artifact は GitHub Releases から自動取得します。両 target とも空の cache からの取得と firmware 構築を確認済みです（[検証記録 #25](https://github.com/piyopiyoex/lovyangfx_elixir/pull/25)）。通常は Buildroot の構築や `NERVES_SYSTEM` の指定は不要です。取得できない場合は release、固定 commit、ネットワーク、空き容量を確認してください。system 自体のソース構築は別途行います。CI の実行方法は [ファームウェアの CI 構築](../../docs/firmware-ci.md) を参照してください。
 
@@ -71,7 +71,7 @@ mise の shell activation が無効な場合は、以降のコマンドに `mise
 ## 1. 依存関係を取得する
 
 ```sh
-mix archive.install hex nerves_bootstrap '~> 1.11'
+mix archive.install hex nerves_bootstrap '~> 1.17'
 MIX_TARGET=rpi3 mix deps.get --check-locked
 ```
 
@@ -338,7 +338,7 @@ CI でもこの独立したプロジェクトをチェックします。ホス�
 
 | 症状 | 確認事項 |
 | --- | --- |
-| Nerves bootstrap が見つからない | `mix archive.install hex nerves_bootstrap '~> 1.11'` |
+| Nerves bootstrap が見つからない | `mix archive.install hex nerves_bootstrap '~> 1.17'` |
 | システム構築が長い | 初回の Buildroot 構築。ツール、空き容量、ログを確認 |
 | fwup 設定が見つからない | `rpi_7inch` の生成コマンドを再実行し、環境変数を確認 |
 | SSH で接続できない | Ethernet、DHCP、対象ホスト、パスワード（旧 firmware ではユーザー名、公開鍵認証の場合は対応する鍵も）を確認 |

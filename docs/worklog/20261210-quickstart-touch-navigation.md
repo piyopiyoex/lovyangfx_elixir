@@ -101,3 +101,18 @@ Pi 4 と SHARP Brain の実機回帰確認、および任意の `rpi_7inch` prof
 Hex の認証期限切れの警告が出たが、公開依存関係の解決・取得には支障がなかった。Quickstart の負系テストによるエラーログは想定内である。親ライブラリの `:framebuffer` / `:target` タグによる除外テストは今回実行していない。
 
 Raspberry Pi 3 の実機動作とスクリーンショットの目視確認を含め、今回の機能実装と検証を完了とする。Pi 4 の firmware 構築・実機確認、SHARP Brain の実機回帰確認、任意の DSI profile の実機確認および性能比較は非ブロッキングの残課題として扱う。PR 作成後の CI 結果は別途確認する。
+
+## Nerves 2.0.0-pre.14 実機検証
+
+2026-12-28、Pi 3（serial `mn30`）に `nerves_system_rpi3_dsi_media` v2.2.5-dsi-media.0 を使って構築した firmware を OTA し、再起動後の起動と基本 API を確認した。Nerves framework は `mix.lock` で 2.0.0-pre.14 に固定した。
+
+| 項目 | 結果 |
+| --- | --- |
+| Pi 3 firmware 構築 | 成功 |
+| firmware 内の LovyanGFX NIF | ELF32 / ARM を確認 |
+| OTA・再起動・SSH 接続 | 成功 |
+| 起動アプリケーション | 40 started、`:validated` を確認 |
+| LovyanGFX API | `width/0` = 800、`height/0` = 480、`rotation/0` = 0 |
+| `SampleApp.basic_ops()` | `:ok` |
+
+タッチ操作と画面の目視確認は今回の Nerves 2 検証では行っていない。Pi 4 は CI による firmware 構築を待ち、実機は未検証とする。
