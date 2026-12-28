@@ -34,8 +34,7 @@ config :sample_app,
 
 config :logger, :default_handler, false
 
-# Retain the boot ordering used with the pinned Nerves 1.15 release API.
-config :shoehorn, init: [:nerves_runtime, :nerves_pack]
+config :nerves, application_sort: [init: [:logger_backends, :nerves_runtime, :nerves_pack]]
 
 # Validate OTP application startup, not the physical display output.
 config :nerves_runtime, startup_guard_enabled: true

@@ -10,22 +10,23 @@ defmodule SampleApp.MixProject do
       app: :sample_app,
       version: "0.1.0",
       elixir: "~> 1.17",
-      archives: [nerves_bootstrap: "~> 1.11"],
+      archives: [nerves_bootstrap: "~> 1.17"],
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       releases: [
         sample_app: [
           overwrite: true,
           cookie: "sample_app_cookie",
-          include_erts: &Nerves.Release.erts/0,
-          steps: [&Nerves.Release.init/1, :assemble]
+          include_erts: &Nerves.erts/0,
+          steps: [&Nerves.init_release/1, :assemble],
+          strip_beams: Mix.env() == :prod or [keep: ["Docs"]]
         ]
       ]
     ]
   end
 
   def application do
-    [mod: {SampleApp.Application, []}, extra_applications: [:logger]]
+    [mod: {SampleApp.Application, []}, extra_applications: [:logger, :runtime_tools]]
   end
 
   def cli do
@@ -35,8 +36,7 @@ defmodule SampleApp.MixProject do
   defp deps do
     [
       {:lovyangfx_elixir, path: "../.."},
-      {:nerves, "~> 1.11", runtime: false, targets: [:rpi3, :rpi4]},
-      {:shoehorn, "~> 0.9.1", targets: [:rpi3, :rpi4]},
+      {:nerves, "~> 2.0.0-pre.14", runtime: false},
       {:nerves_pack, "~> 0.7.0", targets: [:rpi3, :rpi4]},
       {:logger_backends, "~> 1.0", targets: [:rpi3, :rpi4]},
       {:nerves_motd, "~> 0.1.18", targets: [:rpi3, :rpi4]},
